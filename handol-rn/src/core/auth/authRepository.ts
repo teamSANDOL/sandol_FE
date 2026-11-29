@@ -172,51 +172,64 @@ export class AuthRepository {
     WebBrowser.coolDownAsync().catch(() => undefined);
   }
 
-  /** Keycloak 계정 영구 삭제. 서버 삭제가 실패하면 로컬 세션은 유지한 채 예외 */
+  /**
+   * 회원 탈퇴. Keycloak 에는 자기 계정을 지우는 REST API 가 없어 인가 요청에 kc_action=delete_account 를 붙여 탈퇴 화면을 연다.
+   * 성공은 redirect 로 돌아오지 않으므로(완료 화면에서 사용자가 닫는다) 닫힌 뒤 토큰 갱신이 거부되는지로 판정한다.
+   * 취소했거나 계정이 남아 있으면 세션을 유지한 채 예외를 던진다.
+   */
   async deleteAccount(): Promise<void> {
-    this.retryNotBefore = null;
-    const session = await this.restoreSession();
-    this.generation++;
-    if (!session) {
-      await this.storage.writeForceLogin(true);
-      await this.storage.clear();
-      this.generation++;
-      return;
+    // 열기 전에 세션이 살아 있어야, 닫은 뒤의 갱신 거부를 '삭제됨'으로 읽을 수 있다.
+    const before = await this.refresh(true);
+    if (!before) {
+      throw new Error('로그인이 만료되었습니다. 다시 로그인한 뒤 탈퇴해 주세요.');
     }
-    if (!isAccessTokenValid(session)) {
-      throw new Error('로그인 세션을 갱신하지 못해 탈퇴를 진행할 수 없습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
-    }
-    const res = await fetch(`${this.issuer}/account`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+    const request = new AuthSessionLib.AuthRequest({
+      clientId: this.clientId,
+      redirectUri: this.redirectUri,
+      scopes: SESSION_SCOPES,
+      usePKCE: true,
+      responseType: AuthSessionLib.ResponseType.Code,
+      extraParams: { kc_action: 'delete_account' },
     });
-    if (!res.ok) throw new Error(`계정 삭제 실패 (HTTP ${res.status})`);
+    const result = await request.promptAsync(this.discovery, { showInRecents: true });
+    const params = 'params' in result ? result.params : undefined;
+    if (params?.kc_action_status === 'cancelled') throw new AuthCancelledError();
+    // 오프라인이 아닌 세션이 화면에 머무는 사이 만료됐다면 갱신 거부가 삭제를 뜻하지 않는다.
+    if (before.refreshTokenExpiresAt && Date.now() >= before.refreshTokenExpiresAt) {
+      throw new Error('탈퇴 결과를 확인하지 못했습니다');
+    }
+    if (await this.refresh(true)) {
+      if (result.type === 'success' || result.type === 'error') throw new Error('탈퇴가 완료되지 않았습니다');
+      throw new AuthCancelledError();
+    }
+    this.generation++;
     await this.storage.writeForceLogin(true);
     await this.storage.clear();
-    this.generation++;
   }
 
   // ── 리프레시 ──────────────────────────────────────────────
 
-  private refresh(): Promise<AuthSession | null> {
+  /** force: access token 이 유효해도 서버에 갱신을 요청해 세션이 살아 있는지 확인한다 */
+  private async refresh(force = false): Promise<AuthSession | null> {
+    if (force) await this.inflight?.catch(() => undefined);
     if (this.inflight) return this.inflight;
-    const p = this.doRefresh().finally(() => {
+    const p = this.doRefresh(force).finally(() => {
       this.inflight = null;
     });
     this.inflight = p;
     return p;
   }
 
-  private async doRefresh(): Promise<AuthSession | null> {
+  private async doRefresh(force: boolean): Promise<AuthSession | null> {
     const saved = await this.storage.read();
     if (!saved) return null;
-    if (isAccessTokenValid(saved)) return saved;
+    if (!force && isAccessTokenValid(saved)) return saved;
     const refreshToken = saved.refreshToken;
     if (!refreshToken || !isRefreshTokenValid(saved, Date.now(), -CLOCK_SKEW_MS)) {
       await this.clearSession();
       return null;
     }
-    if (this.retryNotBefore && Date.now() < this.retryNotBefore) {
+    if (!force && this.retryNotBefore && Date.now() < this.retryNotBefore) {
       throw new AuthRefreshUnavailableError(new Error('backoff'));
     }
     const generation = this.generation;

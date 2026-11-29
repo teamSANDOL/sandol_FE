@@ -17,7 +17,7 @@ type AuthContextValue = {
   /** 성공 true, 취소 · 실패 false */
   login: (opts?: LoginOptions) => Promise<boolean>;
   logout: () => Promise<void>;
-  /** 서버 삭제 실패 시 예외가 그대로 올라온다 */
+  /** Keycloak 탈퇴 화면을 연다. 취소면 AuthCancelledError, 실패면 그 밖의 예외 */
   deleteAccount: () => Promise<void>;
   /** "로그인 없이 둘러보기" */
   continueAsGuest: () => Promise<void>;
@@ -100,8 +100,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apply]);
 
   const deleteAccount = useCallback(async () => {
-    await authRepository.deleteAccount();
-    apply(null);
+    // 탈퇴 화면에 있는 동안의 백그라운드 갱신이 화면을 먼저 바꾸지 않게 로그인과 같이 막는다.
+    loggingInRef.current = true;
+    try {
+      await authRepository.deleteAccount();
+    } finally {
+      loggingInRef.current = false;
+      apply(await authRepository.restoreSession().catch(() => null));
+    }
   }, [apply]);
 
   const continueAsGuest = useCallback(() => guestAccess.start(), []);

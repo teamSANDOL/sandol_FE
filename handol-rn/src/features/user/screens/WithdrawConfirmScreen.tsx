@@ -17,6 +17,7 @@ import {
   TOAST_LONG_MS,
 } from '@/design-system';
 import { useAuth } from '@/core/auth/AuthProvider';
+import { AuthCancelledError } from '@/core/auth/authRepository';
 import { useResetTo } from '@/features/auth/navigation';
 import { BlockingOverlay, ConfirmDialog } from '../components/ConfirmDialog';
 import { WithdrawActions } from '../components/WithdrawActions';
@@ -24,9 +25,9 @@ import { userTheme } from '../theme';
 
 const BRAND = '한돌이';
 const NOTICE_ITEMS: { text: string; red: boolean }[] = [
-  { text: '회원탈퇴 시 한돌이의 개인 계정 정보와 서비스 이용 내역은 지체 없이 파기되며, 영구적으로 복구할 수 없습니다.', red: false },
-  { text: '무분별한 탈퇴 및 재가입 방지를 위해 탈퇴 후 30일 동안 동일한 계정 정보로 다시 가입할 수 없습니다.', red: true },
-  { text: '단, 부정이용기록(탈퇴 후 최대 1년), 접속 기록(생성일부터 최대 1년), 관련 법령에 따라 보존해야 하는 기록은 정해진 기간 동안 보관한 후 파기됩니다.', red: false },
+  { text: '회원탈퇴 시 한돌이 계정과 개인정보는 삭제되며, 삭제된 정보는 복구할 수 없습니다.', red: false },
+  { text: '카카오·Apple 로그인 연결과 앱 알림 등록 정보 등 연동된 서비스의 정보는 자동으로 삭제되며, 최대 7일이 걸릴 수 있습니다. 자동 삭제가 실패하면 관리자가 직접 처리하며 완료까지 최대 30일이 걸릴 수 있고, 처리 결과를 이메일로 안내드릴 수 있습니다.', red: true },
+  { text: '단, 관련 법령에 따라 보존해야 하는 정보는 정해진 기간 동안 안전하게 보관한 뒤 파기합니다.', red: false },
 ];
 
 /**
@@ -47,8 +48,8 @@ export default function WithdrawConfirmScreen() {
       await deleteAccount();
       showToast('회원 탈퇴가 완료되었습니다', TOAST_LONG_MS);
       resetTo('login');
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      if (!(e instanceof AuthCancelledError)) setFailed(true);
     } finally {
       setBusy(false);
     }
