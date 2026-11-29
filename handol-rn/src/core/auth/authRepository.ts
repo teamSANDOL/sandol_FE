@@ -27,7 +27,9 @@ export class AuthRefreshUnavailableError extends Error {
   }
 }
 
-export type LoginOptions = { useKakao?: boolean; signUp?: boolean; rememberMe?: boolean };
+/** Keycloak identity provider alias. 대소문자를 구분한다 — 운영 realm 에 'Kakao', 'apple' 로 등록되어 있다. */
+export type IdpHint = 'Kakao' | 'apple';
+export type LoginOptions = { idpHint?: IdpHint; signUp?: boolean; rememberMe?: boolean };
 
 /** offline_access: 리프레시 토큰이 SSO 유휴(30분)가 아니라 오프라인 유휴(30일)를 따른다 */
 const SCOPES = ['openid', 'profile', 'email', 'offline_access'];
@@ -80,7 +82,7 @@ export class AuthRepository {
     this.listeners.forEach((l) => l(s));
   }
 
-  async login({ useKakao = false, signUp = false, rememberMe = true }: LoginOptions = {}): Promise<AuthSession> {
+  async login({ idpHint, signUp = false, rememberMe = true }: LoginOptions = {}): Promise<AuthSession> {
     this.generation++;
     // 로그아웃해도 Custom Tab 에는 SSO 쿠키가 남는다. 명시적 로그아웃 뒤에는 재인증을 요구한다.
     const forceLogin = await this.storage.readForceLogin();
@@ -96,8 +98,8 @@ export class AuthRepository {
         : forceLogin
           ? AuthSessionLib.Prompt.Login
           : undefined,
-      // 카카오 IdP 로 직행. alias 는 대소문자 구분 — 운영 realm 에 'Kakao' 로 등록되어 있다.
-      extraParams: useKakao ? { kc_idp_hint: 'Kakao' } : undefined,
+      // 소셜 IdP 로 직행 (Keycloak 로그인 화면 생략)
+      extraParams: idpHint ? { kc_idp_hint: idpHint } : undefined,
     });
     const result = await request.promptAsync(this.discovery, { showInRecents: true });
     if (result.type === 'cancel' || result.type === 'dismiss' || result.type === 'locked') {

@@ -4,6 +4,7 @@ import { useAuth } from '@/core/auth/AuthProvider';
 import { colors, HandolButton, HandolCheckbox, HText, showToast, spacing, TOAST_LONG_MS, typography } from '@/design-system';
 import { AuthBrandHeading, AuthDivider } from '../components/AuthParts';
 import { AuthScaffold } from '../components/AuthScaffold';
+import type { IdpHint } from '@/core/auth/authRepository';
 import { SignUpLink, SocialRow, TextAction } from '../components/LoginActions';
 import { loginTopOffset } from '../layout';
 import { useResetTo } from '../navigation';
@@ -27,7 +28,7 @@ export default function LoginScreen() {
     if (error) showToast(LOGIN_FAILED, TOAST_LONG_MS);
   }, [error]);
 
-  const handleLogin = async (opts: { useKakao?: boolean; signUp?: boolean } = {}) => {
+  const handleLogin = async (opts: { idpHint?: IdpHint; signUp?: boolean } = {}) => {
     const isSuccess = await login({ ...opts, rememberMe });
     if (isSuccess) resetTo('home');
   };
@@ -52,9 +53,9 @@ export default function LoginScreen() {
         <>
           <SocialRow
             isBusy={isLoggingIn}
-            onKakao={() => void handleLogin({ useKakao: true })}
+            onKakao={() => void handleLogin({ idpHint: 'Kakao' })}
             onGoogle={() => showToast('Google 로그인은 준비 중이에요.', TOAST_LONG_MS)}
-            onApple={() => showToast('Apple 로그인은 준비 중이에요.', TOAST_LONG_MS)}
+            onApple={() => void handleLogin({ idpHint: 'apple' })}
           />
           <View style={{ height: 10 }} />
           <AuthDivider label="또는" />
