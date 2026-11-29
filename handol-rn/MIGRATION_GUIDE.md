@@ -1,6 +1,6 @@
 # 한돌이 React Native 이식 가이드
 
-Flutter 앱(저장소 루트 `lib/`)을 Expo(SDK 58, RN 0.88, expo-router)로 옮긴 프로젝트다. **목표는 현재 Flutter 앱의 디자인을 픽셀 단위로 그대로 재현하는 것**이다.
+옛 Flutter 앱(저장소에서 제거됨, git 기록 참고)을 Expo(SDK 58, RN 0.88, expo-router)로 옮긴 프로젝트다. **목표는 현재 Flutter 앱의 디자인을 픽셀 단위로 그대로 재현하는 것**이다.
 
 ## 구조
 ```

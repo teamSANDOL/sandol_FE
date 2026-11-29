@@ -1,53 +1,17 @@
-# Miscellaneous
-*.class
+# 공통
 *.log
-*.pyc
 *.swp
 .DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
-*.iml
-*.ipr
-*.iws
 .idea/
+.vscode/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Secrets (절대 커밋 금지 — 템플릿은 .env.example 참고)
+# 비밀 (절대 커밋 금지 — 템플릿은 .env.example)
 .env
-ios/Flutter/Secrets.xcconfig
+# 앱 서명 키 (handol-rn/plugins/withSharedSigning.js 가 android/ 에서 읽는다)
+/android/key.properties
+**/*.keystore
+**/*.jks
 
-# Firebase 클라이언트 설정: 비밀은 아니지만 환경(프로젝트)별로 달라 저장소에 두지 않는다.
-android/app/google-services.json
-ios/Runner/GoogleService-Info.plist
+# 옛 Flutter 빌드 산출물 (로컬에 남아 있는 체크아웃용)
+.dart_tool/
+/build/
