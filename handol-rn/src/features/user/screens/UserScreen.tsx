@@ -102,6 +102,7 @@ export default function UserScreen() {
         <Section label="기타">
           <LinkRow icon="myTerms" label="약관 및 정책" chevronColor={colors.text20} onPress={() => router.push('/user/policy/terms')} />
           <LinkRow icon="myTerms" label="개인정보처리방침" chevronColor={colors.text20} onPress={() => router.push('/user/policy/privacy')} />
+          <LinkRow icon="myTerms" label="개인정보 국외 이전 안내" chevronColor={colors.text20} onPress={() => router.push('/user/policy/overseas-transfer')} />
           <LinkRow icon="myVersion" label="앱 버전" trailingText={version ? `v${version}` : ''} />
           {/* 비로그인(게스트)에게는 지울 계정이 없다. */}
           {session && <LinkRow icon="myLeave" label="회원탈퇴" danger chevronColor={colors.text20} onPress={() => router.push('/user/withdraw')} />}

@@ -30,8 +30,9 @@ export const env = {
   authRedirectUri: `${usesLegacyScheme(Application.nativeApplicationVersion) ? 'kr.sandori.handori' : 'app.handol.student'}://oauthredirect`,
   naverMapEnabled: extra.naverMapEnabled === true,
   defaultPageSize: 10,
-  privacyPolicyUrl: 'https://quanect.kr/policies/sandori-service',
-  termsOfServiceUrl: 'https://quanect.kr/policies/terms-of-service',
+  privacyPolicyUrl: 'https://handol.app/policies/privacy/',
+  termsOfServiceUrl: 'https://handol.app/policies/terms/',
+  overseasTransferUrl: 'https://handol.app/policies/overseas-transfer/',
   accountDeletionUrl: 'https://sandori.kr/account-deletion',
   /** 새 설치 파일 안내. Play 출시 전까지는 Gitea 릴리스로 보낸다(Android 전용) */
   appReleasesApi: 'https://git.house.sio2.kr/api/v1/repos/Seokyoung-Hong/Handol-App/releases?limit=1&draft=false',

@@ -1,7 +1,7 @@
 /**
- * quanect.kr 정책 페이지 HTML 에서 제목 · 조항 · 번호 항목을 뽑는다 (Flutter parsePolicyHtml).
+ * handol.app 정책 페이지 HTML 에서 제목 · 조항 · 번호 항목을 뽑는다 (Flutter parsePolicyHtml).
  * 구조: `main > header(h1, p)` 다음에 조항마다 `section > h2 + p…`, 번호 항목은
- * `div.flex > span(머리표) + div(p…)` 이고 항목 안에 항목이 다시 들어간다.
+ * `ol.lst > li > span.mk(머리표) + div.bd(p…)` 이고 항목 안에 항목이 다시 들어간다.
  * HTML 은 WebView 로 실행하지 않고 텍스트만 추출해 네이티브로 다시 그린다(스크립트 실행 없음).
  */
 
@@ -75,7 +75,7 @@ function ancestors(el: El): El[] {
 
 const isListItem = (el: El) => {
   const kids = elChildren(el);
-  return el.tag === 'div' && el.classes.includes('flex') && kids.length === 2 && kids[0].tag === 'span';
+  return el.tag === 'li' && kids.length === 2 && kids[0].tag === 'span' && kids[0].classes.includes('mk');
 };
 
 export function parsePolicyHtml(source: string): PolicyContent {

@@ -7,7 +7,7 @@ import { usePolicy } from '../policyApi';
 import { POLICY_DOCS, toPolicyDocId } from '../policyDocs';
 import { DocBlocks } from '../components/DocBlocks';
 
-/** 서비스 이용약관 · 개인정보처리방침을 앱 안에서 보여 준다. */
+/** 서비스 이용약관 · 개인정보처리방침 · 국외 이전 안내를 앱 안에서 보여 준다. */
 export default function PolicyScreen() {
   const { doc: rawDoc } = useLocalSearchParams<{ doc?: string | string[] }>();
   const doc = toPolicyDocId(rawDoc);
