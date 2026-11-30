@@ -2,7 +2,7 @@
 
 - 작성일: 2026-11-27
 - 요청: 한돌이 앱(RN) 팀
-- 대상: Keycloak realm `Sandori` (`https://sandori.kr/auth/realms/Sandori`), 클라이언트 `handol-app`
+- 대상: Keycloak realm `Handol` (`https://auth.handol.app/realms/Handol`), 클라이언트 `handol-app`
 - 디자인 기준: Figma 「한돌이 프론트팀 디자인」 > 페이지 「한돌이 앱」 > 섹션 「실제 앱 화면」(node `2:3878`)
 
 ## 1. 배경과 목표

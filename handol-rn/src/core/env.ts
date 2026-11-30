@@ -25,7 +25,7 @@ export const env = {
   apiFallbackBaseUrl: str(extra.apiFallbackBaseUrl),
   /** 앱 전용 BFF (푸시 기기 등록 · 앱 콘텐츠). docs/BFF_APP_CONTENT.md */
   bffBaseUrl: str(extra.bffBaseUrl) ?? 'https://handol-bff.quanect.kr',
-  authIssuer: str(extra.authIssuer) ?? 'https://sandori.kr/auth/realms/Sandori',
+  authIssuer: str(extra.authIssuer) ?? 'https://auth.handol.app/realms/Handol',
   authClientId: str(extra.authClientId) ?? 'handol-app',
   authRedirectUri: `${usesLegacyScheme(Application.nativeApplicationVersion) ? 'kr.sandori.handori' : 'app.handol.student'}://oauthredirect`,
   naverMapEnabled: extra.naverMapEnabled === true,
