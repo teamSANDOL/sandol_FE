@@ -25,7 +25,7 @@ function readEnv() {
 // EAS 빌드 서버에는 .env 가 올라가지 않아 EAS 환경변수(process.env)가 파일 값을 덮는다.
 const env = { ...readEnv(), ...process.env };
 /** `eas init` 이 알려 주는 프로젝트 ID. 설정 파일이 JS 라 CLI 가 대신 써 주지 못한다. */
-const EAS_PROJECT_ID = '';
+const EAS_PROJECT_ID = '4298eb5d-d0e9-4a3b-91f2-7b8bfea3a60e';
 /** Firebase 설정 파일이 있을 때만 Firebase(분석·FCM)를 붙인다. 없으면 분석·푸시만 꺼진 채 빌드된다(docs/PUSH.md). */
 const exists = (f) => fs.existsSync(path.resolve(__dirname, f));
 const hasAndroidFirebase = exists('google-services.json');
@@ -87,6 +87,8 @@ module.exports = {
       // android.versionCode 와 같이 올린다(docs/VERSIONING.md)
       buildNumber: '3024',
       supportsTablet: false,
+      // 표준 HTTPS 만 쓴다(수출 규정 면제). 없으면 빌드·제출 때마다 묻는다.
+      infoPlist: { ITSAppUsesNonExemptEncryption: false },
       ...(hasIosFirebase && { googleServicesFile: iosFirebaseFile }),
     },
     plugins: [
@@ -118,8 +120,8 @@ module.exports = {
             enableMinifyInReleaseBuilds: true,
             enableShrinkResourcesInReleaseBuilds: true,
           },
-          // React Native Firebase iOS 는 정적 프레임워크가 필요하다(Windows 에서 검증 안 됨)
-          ...(hasIosFirebase && { ios: { useFrameworks: 'static' } }),
+          // React Native Firebase 는 Firebase 를 SPM 으로 받고, SPM 은 동적 프레임워크만 지원한다(rnfirebase.io/ios-spm).
+          ...(hasIosFirebase && { ios: { useFrameworks: 'dynamic' } }),
         },
       ],
       './plugins/withSharedSigning',
