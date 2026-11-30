@@ -14,7 +14,7 @@ type NavState = { index: number; routeNames?: string[]; routes: { key: string; n
  * 지금 내비게이션은 부분 상태 reset 을 무시하므로 key·routeNames 등 기존 필드를 그대로 둔다.
  */
 export function withOnlyRoute(state: NavState, name: string): NavState | undefined {
-  if (state.routeNames?.includes(name)) return { ...state, index: 0, routes: [{ name, key: `${name}-${Date.now()}` }] };
+  if (state.routeNames?.includes(name)) return { ...state, index: 0, routes: [{ name, key: `${name}-${Date.now()}`, ...(name === '(tabs)' && { state: { routes: [{ name: 'home' }] } }) }] };
   const focused = state.routes[state.index];
   const child = focused?.state as NavState | undefined;
   const next = child && withOnlyRoute(child, name);

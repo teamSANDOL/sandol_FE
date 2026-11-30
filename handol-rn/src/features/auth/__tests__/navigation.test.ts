@@ -10,7 +10,7 @@ describe('withOnlyRoute', () => {
     };
     const next = withOnlyRoute(root, '(tabs)') as typeof root;
     expect(next).toMatchObject({ key: 'r', routeNames: ['__root'], stale: false });
-    expect(next.routes[0].state).toMatchObject({ key: 's', index: 0, routes: [{ name: '(tabs)' }], stale: false });
+    expect(next.routes[0].state).toMatchObject({ key: 's', index: 0, routes: [{ name: '(tabs)', state: { routes: [{ name: 'home' }] } }], stale: false });
   });
   it('없는 화면이면 undefined', () => {
     expect(withOnlyRoute({ index: 0, routeNames: ['x'], routes: [{ key: 'x', name: 'x' }] }, 'login')).toBeUndefined();

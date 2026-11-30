@@ -102,7 +102,8 @@ export class AuthRepository {
       // 소셜 IdP 로 직행 (Keycloak 로그인 화면 생략)
       extraParams: idpHint ? { kc_idp_hint: idpHint } : undefined,
     });
-    const result = await request.promptAsync(this.discovery, { showInRecents: true });
+    // createTask: false — 브라우저를 앱 태스크에 두어, 딥링크로 앱이 열리면 함께 닫히게 한다.
+    const result = await request.promptAsync(this.discovery, { showInRecents: true, createTask: false });
     if (result.type === 'cancel' || result.type === 'dismiss' || result.type === 'locked') {
       throw new AuthCancelledError();
     }
