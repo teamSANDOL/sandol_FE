@@ -29,7 +29,7 @@ export class AuthRefreshUnavailableError extends Error {
 }
 
 /** Keycloak identity provider alias. 대소문자를 구분한다 — 운영 realm 에 'Kakao', 'apple' 로 등록되어 있다. */
-export type IdpHint = 'Kakao' | 'apple';
+export type IdpHint = 'Kakao' | 'apple' | 'google';
 export type LoginOptions = { idpHint?: IdpHint; signUp?: boolean; rememberMe?: boolean };
 
 /** offline_access: 리프레시 토큰이 SSO 유휴(30분)가 아니라 오프라인 유휴(30일)를 따른다 */

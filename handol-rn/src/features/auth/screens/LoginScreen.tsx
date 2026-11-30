@@ -54,7 +54,7 @@ export default function LoginScreen() {
           <SocialRow
             isBusy={isLoggingIn}
             onKakao={() => void handleLogin({ idpHint: 'Kakao' })}
-            onGoogle={() => showToast('Google 로그인은 준비 중이에요.', TOAST_LONG_MS)}
+            onGoogle={() => void handleLogin({ idpHint: 'google' })}
             onApple={() => void handleLogin({ idpHint: 'apple' })}
           />
           <View style={{ height: 10 }} />
