@@ -22,11 +22,16 @@ function readEnv() {
   );
 }
 
-const env = readEnv();
+// EAS 빌드 서버에는 .env 가 올라가지 않아 EAS 환경변수(process.env)가 파일 값을 덮는다.
+const env = { ...readEnv(), ...process.env };
+/** `eas init` 이 알려 주는 프로젝트 ID. 설정 파일이 JS 라 CLI 가 대신 써 주지 못한다. */
+const EAS_PROJECT_ID = '';
 /** Firebase 설정 파일이 있을 때만 Firebase(분석·FCM)를 붙인다. 없으면 분석·푸시만 꺼진 채 빌드된다(docs/PUSH.md). */
 const exists = (f) => fs.existsSync(path.resolve(__dirname, f));
 const hasAndroidFirebase = exists('google-services.json');
-const hasIosFirebase = exists('GoogleService-Info.plist');
+// gitignore 대상이라 EAS 에서는 파일 환경변수(받은 파일의 경로)로 넣는다.
+const iosFirebaseFile = env.GOOGLE_SERVICE_INFO_PLIST || './GoogleService-Info.plist';
+const hasIosFirebase = exists(iosFirebaseFile);
 const fonts = ['Light', 'Regular', 'Medium', 'SemiBold', 'Bold', 'Black']
   .map((w) => `./assets/fonts/Pretendard-${w}.otf`)
   .concat('./assets/fonts/Krub-Bold.ttf');
@@ -79,8 +84,10 @@ module.exports = {
     },
     ios: {
       bundleIdentifier: 'app.handol.student',
+      // android.versionCode 와 같이 올린다(docs/VERSIONING.md)
+      buildNumber: '3024',
       supportsTablet: false,
-      ...(hasIosFirebase && { googleServicesFile: './GoogleService-Info.plist' }),
+      ...(hasIosFirebase && { googleServicesFile: iosFirebaseFile }),
     },
     plugins: [
       'expo-router',
@@ -133,6 +140,7 @@ module.exports = {
         authIssuer: env.AUTH_ISSUER,
         authClientId: env.AUTH_CLIENT_ID,
         naverMapEnabled: Boolean(env.NAVER_MAP_CLIENT_ID),
+        eas: EAS_PROJECT_ID ? { projectId: EAS_PROJECT_ID } : undefined,
       }).filter(([, v]) => v !== undefined && v !== ''),
     ),
   },

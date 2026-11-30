@@ -1,6 +1,6 @@
 # 앱 버전 규칙
 
-`handol-rn/app.config.js` 의 `version`(버전 이름)과 `android.versionCode`(빌드 번호)로 정한다.
+`handol-rn/app.config.js` 의 `version`(버전 이름)과 `android.versionCode`·`ios.buildNumber`(빌드 번호, 같은 값)로 정한다.
 
 ## 버전 이름: `0.<마이너>.<패치>`
 
