@@ -40,6 +40,7 @@ export default function WithdrawConfirmScreen() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [guide, setGuide] = useState(false);
   const resetTo = useResetTo();
 
   const handleDelete = async () => {
@@ -49,7 +50,9 @@ export default function WithdrawConfirmScreen() {
       showToast('회원 탈퇴가 완료되었습니다', TOAST_LONG_MS);
       resetTo('login');
     } catch (e) {
-      if (!(e instanceof AuthCancelledError)) setFailed(true);
+      // 재로그인 화면에서 닫으면 탈퇴된 줄 알기 쉬워 알려 준다.
+      if (e instanceof AuthCancelledError) showToast('탈퇴가 완료되지 않았습니다', TOAST_LONG_MS);
+      else setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -74,9 +77,21 @@ export default function WithdrawConfirmScreen() {
           <HandolCheckbox isDense label="위 내용을 숙지하였으며 탈퇴에 동의합니다." isChecked={agreed} onChange={setAgreed} />
           <View style={{ height: 5 }} />
           {/* 두 단계 모두 '계속 사용하기'는 마이페이지로 돌아간다. */}
-          <WithdrawActions confirmLabel="회원 탈퇴하기" onContinue={() => router.dismissTo('/user')} onConfirm={agreed ? () => void handleDelete() : undefined} />
+          <WithdrawActions confirmLabel="회원 탈퇴하기" onContinue={() => router.dismissTo('/user')} onConfirm={agreed ? () => setGuide(true) : undefined} />
         </View>
       </GradientScrollView>
+      <ConfirmDialog
+        visible={guide}
+        icon="error"
+        title="아직 탈퇴되지 않았어요"
+        message={'본인 확인을 위해 로그인 화면이 다시 열립니다.\n로그인한 뒤 계정 삭제를 눌러야 탈퇴가 끝나요.\n삭제한 뒤에는 열린 창을 닫아 주세요.'}
+        confirmLabel="계속"
+        onConfirm={() => {
+          setGuide(false);
+          void handleDelete();
+        }}
+        onCancel={() => setGuide(false)}
+      />
       <ConfirmDialog
         visible={failed}
         icon="error"

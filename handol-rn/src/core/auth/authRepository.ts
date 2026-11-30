@@ -5,6 +5,7 @@ import {
   emailFromJwt,
   expiryFromJwt,
   isAccessTokenValid,
+  jwtPayload,
   isRefreshTokenValid,
   usernameFromJwt,
   type AuthSession,
@@ -118,7 +119,7 @@ export class AuthRepository {
       },
       this.discovery,
     );
-    const session = this.toSession(tokens);
+    const session: AuthSession = { ...this.toSession(tokens), idpHint };
     this.retryNotBefore = null;
     this.rememberMe = rememberMe;
     await this.storage.save(session, rememberMe);
@@ -183,13 +184,19 @@ export class AuthRepository {
     if (!before) {
       throw new Error('로그인이 만료되었습니다. 다시 로그인한 뒤 탈퇴해 주세요.');
     }
+    // 재인증이 같은 계정으로 이어지도록 아이디와 소셜 제공자를 넘긴다.
+    const username = jwtPayload(before.idToken)?.preferred_username;
     const request = new AuthSessionLib.AuthRequest({
       clientId: this.clientId,
       redirectUri: this.redirectUri,
       scopes: SESSION_SCOPES,
       usePKCE: true,
       responseType: AuthSessionLib.ResponseType.Code,
-      extraParams: { kc_action: 'delete_account' },
+      extraParams: {
+        kc_action: 'delete_account',
+        ...(typeof username === 'string' && { login_hint: username }),
+        ...(before.idpHint && { kc_idp_hint: before.idpHint }),
+      },
     });
     const result = await request.promptAsync(this.discovery, { showInRecents: true });
     const params = 'params' in result ? result.params : undefined;
@@ -251,6 +258,7 @@ export class AuthRepository {
         refreshTokenExpiresAt: tokens.refreshToken ? expiryFromJwt(nextRefresh) : saved.refreshTokenExpiresAt,
         username: saved.username ?? usernameFromJwt(tokens.idToken),
         email: saved.email ?? emailFromJwt(tokens.idToken),
+        idpHint: saved.idpHint,
       };
       this.retryNotBefore = null;
       await this.storage.save(session, this.rememberMe);

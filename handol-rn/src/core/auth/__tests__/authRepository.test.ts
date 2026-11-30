@@ -43,6 +43,16 @@ describe('deleteAccount', () => {
     expect(await storage.read()).toBeNull();
   });
 
+  test('keeps the same account: passes the username and the provider used to sign in', async () => {
+    const { repo, storage } = setup();
+    const idToken = `h.${btoa(JSON.stringify({ preferred_username: 'tester' }))}.s`;
+    await storage.save({ ...(await storage.read()) as object, idToken, idpHint: 'Kakao' });
+    refreshAsync.mockResolvedValueOnce(alive).mockRejectedValueOnce(dead());
+    mockPrompt.mockResolvedValue({ type: 'dismiss' });
+    await repo.deleteAccount();
+    expect(mockRequest.mock.calls[0][0].extraParams).toEqual({ kc_action: 'delete_account', login_hint: 'tester', kc_idp_hint: 'Kakao' });
+  });
+
   test.each([
     ['cancelled on the Keycloak screen', { type: 'success', params: { kc_action_status: 'cancelled' } }],
     ['browser closed and the account still exists', { type: 'dismiss' }],

@@ -9,6 +9,8 @@ export type AuthSession = {
   refreshTokenExpiresAt?: number | null;
   username?: string | null;
   email?: string | null;
+  /** 로그인에 쓴 소셜 제공자. 재인증 때 같은 곳으로 보낸다 */
+  idpHint?: 'Kakao' | 'apple';
 };
 
 /** 화면에 표시할 아이디. 이메일 로컬파트(@ 앞). 없으면 username, 그것도 없으면 '사용자' */
