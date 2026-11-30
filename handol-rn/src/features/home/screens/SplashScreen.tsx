@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useAuth } from '@/core/auth/AuthProvider';
 import { guestAccess } from '@/core/auth/guestAccess';
+import { applyUpdate } from '@/core/otaUpdate';
 import { colors, images } from '@/design-system';
 import { discardPendingPush } from '@/features/push/pushService';
 import { prefetchHome } from '../prefetchHome';
@@ -28,6 +29,7 @@ export default function SplashScreen() {
     if (status === 'restoring') return;
     let isCancelled = false;
     void (async () => {
+      await applyUpdate();
       const next = splashTarget(status, await guestAccess.isActive());
       if (!next) return;
       // 홈으로 가면 첫 화면 데이터를 받아 두고(최대 5초), 로그인으로 가면 알림으로 열 화면을 버린다.
