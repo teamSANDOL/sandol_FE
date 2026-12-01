@@ -7,7 +7,7 @@
 - 키는 저장소에 없다. 루트의 `android/key.properties` 와 키스토어(`android/upload-keystore.jks`, alias `upload`)를 빌드 PC 에 둔다(둘 다 gitignore).
 - `handol-rn/plugins/withSharedSigning.js` 가 prebuild 때 이 키로 debug·release 를 서명하도록 넣는다.
   **`key.properties` 가 없으면 빌드는 실패하지 않고 Expo 기본 debug 키로 서명된다.** 업로드 전에 서명자를 꼭 확인한다.
-- 업로드 키 SHA-256: `61:63:EB:88:C6:D0:41:AA:AF:40:D0:56:C2:51:86:6F:0C:5F:75:E3:23:0D:43:6F:88:61:4B:38:31:A2:43:AA`
+- 업로드 키 SHA-256: `A3:80:EA:E4:13:CE:D3:2D:9B:A6:93:09:AE:8E:46:EB:A2:22:11:2A:5F:B0:B3:24:C9:29:78:E5:E4:81:E6:50`
 
 ## 2. 빌드
 
