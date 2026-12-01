@@ -4,6 +4,8 @@
  * (fonts.gstatic.com/s/i/<family>/<name>/<ver>/24px.svg)에서 가져왔다. 출처는 각 줄 주석.
  */
 export const materialIconPaths = {
+  // materialicons/link
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
   // materialiconsround/arrow_drop_down/v16
   arrowDropDown: 'M8.71 11.71l2.59 2.59c.39.39 1.02.39 1.41 0l2.59-2.59c.63-.63.18-1.71-.71-1.71H9.41c-.89 0-1.33 1.08-.7 1.71z',
   // materialiconsoutlined/sports_bar/v7

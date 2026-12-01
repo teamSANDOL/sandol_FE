@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { Chevron, HandolIconLabel, HPressable, HText, Icon, colors, radius, spacing } from '@/design-system';
+import { Chevron, HandolIconLabel, HPressable, HText, Icon, MaterialIcon, colors, radius, spacing } from '@/design-system';
 import { copyText, dial, openUrl } from '../contactActions';
 import { formatPhone, type OrganizationGroup, type OrganizationNode, type OrganizationUnit } from '../model';
 
@@ -48,11 +48,9 @@ function GroupRow({ node }: { node: OrganizationGroup }) {
           <View style={{ flex: 1 }}>
             <HandolIconLabel icon={<Icon name="orgFolder" />} label={node.name} variant="body" />
           </View>
-          {/* 시안 2:6017 은 16×9, 에셋은 12×8 */}
-          <Animated.View style={chevronStyle}>
-            <View style={{ transform: [{ scaleX: 16 / 12 }, { scaleY: 9 / 8 }] }}>
-              <Chevron direction="down" color={colors.primary} />
-            </View>
+          {/* 에셋(9×16)을 돌리면 시안 2:6017 의 16×9. 레이아웃 폭은 9 그대로라 16 상자를 줘야 안 잘린다 */}
+          <Animated.View style={[styles.chevron, chevronStyle]}>
+            <Chevron direction="down" color={colors.primary} />
           </Animated.View>
         </HPressable>
       </View>
@@ -98,7 +96,7 @@ function UnitRow({ node, depth }: { node: OrganizationUnit; depth: number }) {
             ) : null}
             {url ? (
               <ContactLine
-                icon={<Icon name="orgMail" color={colors.primary} />}
+                icon={<MaterialIcon name="link" size={12} color={colors.primary} />}
                 text={url}
                 onPress={() => openUrl(url)}
                 onLongPress={() => copyText(url, '링크')}
@@ -134,5 +132,6 @@ const styles = StyleSheet.create({
   groupRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
   contactRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  chevron: { width: 16, alignItems: 'center' },
   smallIcon: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
 });

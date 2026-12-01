@@ -53,16 +53,19 @@ export default function HomeScreen() {
         isRefreshing={isRefreshing}
         contentContainerStyle={{
           // Figma 홈_re: 로고(68×39.45, 바 가운데) 아래 끝에서 배너까지 40.5 → 바 아래 여백 (56-39.45)/2 를 뺀 값
-          paddingTop: 32.2,
+          // 배너가 없으면(로딩 · 없음 · 실패) 배너 자리 여백까지 함께 없앤다
+          paddingTop: banners.length > 0 ? 32.2 : spacing.md,
           paddingHorizontal: metrics.pageGutter,
           paddingBottom: spacing.xl,
           gap: spacing.xl,
         }}
       >
         {/* 배너 아래 끝 → 학식 제목 31 (Figma). 점(8+6)이 그 사이에 들어가므로 나머지 17 만 둔다 */}
-        <View style={{ marginBottom: -23 }}>
-          <HomeBannerCarousel banners={banners} />
-        </View>
+        {banners.length > 0 && (
+          <View style={{ marginBottom: -23 }}>
+            <HomeBannerCarousel banners={banners} />
+          </View>
+        )}
         <HandolSection title="학식">
           <HomeMealSection onPress={() => router.navigate('/meal')} />
         </HandolSection>

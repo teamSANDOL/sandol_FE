@@ -12,13 +12,15 @@ import { SheetScrollView } from './SheetScrollView';
 // 교내 시설(식당 · 카페 · 편의점 등)은 위치·운영 정보 API가 아직 없어
 // 빈 강의실 외 시설은 누르면 '준비중' 안내만 띄운다.
 
-function Tile({ k, onPress, enabled = true }: { k: FacilityKey; onPress?: () => void; enabled?: boolean }) {
+function Tile({ k, onPress, enabled = true, size }: { k: FacilityKey; onPress?: () => void; enabled?: boolean; size?: number }) {
   const f = facilities[k];
   const icon = 'icon' in f ? { asset: f.icon, material: f.material } : { material: f.material };
-  return <FacilityTile label={f.label} icon={icon} enabled={enabled} onPress={onPress ?? showComingSoon} />;
+  return <FacilityTile label={f.label} icon={icon} size={size} enabled={enabled} onPress={onPress ?? showComingSoon} />;
 }
 
-const tiles = (keys: readonly FacilityKey[], enabled = true) => keys.map((k) => <Tile key={k} k={k} enabled={enabled} />);
+const tiles = (keys: readonly FacilityKey[], enabled = true, size?: number) => keys.map((k) => <Tile key={k} k={k} enabled={enabled} size={size} />);
+/** 시안은 한 줄 5개(타일 47). 빈 강의실을 더한 6개 줄은 360dp 에서 붙지 않게 줄인다 */
+const HOME_TILE = 40;
 
 /** 시트 본문 여백. 패널마다 위 · 아래 여백이 다르다 (campus_panels.dart ListView padding) */
 function SheetScroll({ children, top = 8.5, bottom = spacing.lg }: { children: React.ReactNode; top?: number; bottom?: number }) {
@@ -53,8 +55,8 @@ export function CampusHomePanel({ onEmptyClass, onShowAll }: { onEmptyClass: () 
       </View>
       <View style={{ height: spacing.md }} />
       <TileRow>
-        <Tile k="emptyClass" onPress={onEmptyClass} />
-        {tiles(['restaurant', 'cafe', 'store', 'printer', 'studyRoom'])}
+        <Tile k="emptyClass" onPress={onEmptyClass} size={HOME_TILE} />
+        {tiles(['restaurant', 'cafe', 'store', 'printer', 'studyRoom'], true, HOME_TILE)}
       </TileRow>
     </SheetScroll>
   );

@@ -42,9 +42,10 @@ export function BusTimeCard({ onPress }: { onPress?: () => void }) {
         <Countdown next={next} nowMinutes={nowMinutes} />
         <View style={{ height: 24 }} />
         <HandolIconLabel icon={<Icon name="busStop" />} label={stops[origin]?.name ?? ''} variant="headline" weight="bold" gap={9} />
-        <View style={{ height: 29 }} />
+        {/* 남은 편이 없고 덧붙일 말도 없으면(운행 종료) 머리글만 둔다 */}
+        {(departures.length > 0 || next.subText) && <View style={{ height: 29 }} />}
         {departures.length === 0 ? (
-          <HText tone="muted">{next.subText ?? '운행 정보가 없어요'}</HText>
+          next.subText ? <HText tone="muted">{next.subText}</HText> : null
         ) : (
           <View style={{ gap: 12 }}>
             {departures.map((e) => (
@@ -54,7 +55,7 @@ export function BusTimeCard({ onPress }: { onPress?: () => void }) {
         )}
         <View style={{ height: 20 }} />
         <View style={{ alignItems: 'center' }}>
-          <HandolNote text="도착 시간은 교통 상황에 따라 달라질 수 있어요." />
+          <HandolNote text={'도착 시간은 교통 상황에 따라 달라질\u00A0수\u00A0있어요.'} />
         </View>
       </View>
     </HandolCard>

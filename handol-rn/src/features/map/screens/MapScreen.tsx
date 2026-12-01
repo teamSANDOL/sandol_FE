@@ -88,7 +88,8 @@ function MapBody({ bodyH }: { bodyH: number }) {
       {env.naverMapEnabled ? (
         <NaverMapView
           ref={mapRef}
-          style={StyleSheet.absoluteFill}
+          // 지도는 상태바 아래부터(시안): 마커 말풍선이 시계 · 배터리를 덮지 않게
+          style={[StyleSheet.absoluteFill, { top: insets.top }]}
           initialCamera={INITIAL_CAMERA}
           mapType="Basic"
           isShowLocationButton={false}
@@ -96,7 +97,7 @@ function MapBody({ bodyH }: { bodyH: number }) {
           isShowCompass={false}
           isShowScaleBar={false}
           isShowIndoorLevelPicker={false}
-          mapPadding={{ top: insets.top + TOP_CONTENT_PADDING, bottom: COLLAPSED_H, left: 0, right: 0 }}
+          mapPadding={{ top: TOP_CONTENT_PADDING, bottom: COLLAPSED_H, left: 0, right: 0 }}
         >
           {/*
             마커는 한번 올리면 내리지 않고 isHidden 으로만 감춘다. 오버레이를 지우는 순간 네이버 지도 모듈이

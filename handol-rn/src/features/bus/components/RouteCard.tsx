@@ -74,7 +74,7 @@ function StopRow({ icon, label, name, note, gap, button, onPress }: RowProps) {
           {name}
         </HText>
         {note ? (
-          <HText variant="caption" tone="inactive">
+          <HText variant="caption" tone="inactive" keepAll>
             {note}
           </HText>
         ) : null}

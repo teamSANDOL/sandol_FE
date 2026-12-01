@@ -109,7 +109,7 @@ export function RangeSlider({ count, value, onChange, onChangeEnd }: Props) {
         accessibilityLabel="조회 시간 구간"
       >
         <View pointerEvents="none" style={styles.fill}>
-          <View style={[styles.track, { left: THUMB_RADIUS, right: THUMB_RADIUS }]} />
+          <View style={styles.track} />
           <View style={[styles.active, { left: xOf(value.start), width: xOf(value.end) - xOf(value.start) }]} />
           {held ? <View style={[styles.overlay, { left: heldX - OVERLAY_RADIUS }]} /> : null}
           <View style={[styles.thumb, { left: xOf(value.start) - THUMB_RADIUS }]} />
@@ -123,7 +123,7 @@ export function RangeSlider({ count, value, onChange, onChangeEnd }: Props) {
 const styles = StyleSheet.create({
   root: { height: THUMB_RADIUS * 2 },
   fill: { flex: 1, justifyContent: 'center' },
-  track: { position: 'absolute', height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, backgroundColor: colors.track },
+  track: { position: 'absolute', left: 0, right: 0, height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, backgroundColor: colors.track },
   active: { position: 'absolute', height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, backgroundColor: colors.primary },
   overlay: { position: 'absolute', width: OVERLAY_RADIUS * 2, height: OVERLAY_RADIUS * 2, borderRadius: OVERLAY_RADIUS, backgroundColor: emptyClassTheme.thumbOverlay },
   thumb: {

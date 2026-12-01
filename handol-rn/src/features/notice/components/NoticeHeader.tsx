@@ -1,12 +1,11 @@
 import { StyleSheet, TextInput, View } from 'react-native';
-import { HPressable, HText, colors, metrics, radius, spacing, typography } from '@/design-system';
+import { HPressable, HText, Icon, colors, metrics, radius, spacing, typography } from '@/design-system';
 import { NOTICE_FILTERS, type NoticeFilter } from '../model';
-import { BookmarkBorderIcon, ChevronDownIcon, CloseIcon, SearchIcon, TuneIcon } from './NoticeIcons';
+import { BookmarkBorderIcon, ChevronDownIcon, CloseIcon, TuneIcon } from './NoticeIcons';
 
 const CHIP_GAP = 7;
 const CHIPS_PER_ROW = 4;
-/** 아이콘 글리프가 Figma 20 이 되도록 24 상자 안 그림을 키운다 (2:6057 · 2:6061) */
-const SEARCH_ICON = 28;
+/** 아이콘 글리프가 Figma 20 이 되도록 24 상자 안 그림을 키운다 (2:6061) */
 const TUNE_ICON = 26;
 
 /** 검색창 (Figma Frame 2147234866): 돋보기 · 힌트 · 오른쪽 필터 아이콘. 입력이 있으면 지우기 버튼. */
@@ -14,7 +13,8 @@ export function SearchBox({ value, onChange }: { value: string; onChange: (v: st
   return (
     <View style={styles.search}>
       <View style={styles.searchIcon}>
-        <SearchIcon size={SEARCH_ICON} color={colors.primary} />
+        {/* 조직도 검색창과 같은 시안 돋보기(선 2, 글리프 20 · 2:6057) */}
+        <Icon name="orgSearch" />
       </View>
       <TextInput
         value={value}
@@ -101,7 +101,7 @@ export function SummaryRow({ total }: { total: number }) {
 const styles = StyleSheet.create({
   // Figma 2:6056: 높이 51, 돋보기 24 (왼쪽 11, 힌트까지 11), 오른쪽 필터 20 (끝에서 13)
   search: { flexDirection: 'row', alignItems: 'center', height: 51, backgroundColor: colors.background, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
-  searchIcon: { paddingHorizontal: 9 },
+  searchIcon: { paddingHorizontal: 11 },
   input: { ...typography.caption, flex: 1, paddingVertical: 0, paddingHorizontal: 0 },
   searchTail: { width: 20, height: 20, marginRight: 13, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
