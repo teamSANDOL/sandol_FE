@@ -11,10 +11,8 @@ import { TimetableSection } from '../components/TimetableSection';
 import { TransferCard } from '../components/TransferCard';
 import { useShuttleBoard, useShuttleDirection } from '../hooks';
 import { dayTypeOf } from '../scheduleData';
-import { refreshShuttleClock } from '../store';
 import { routeTitle } from '../timetableView';
 
-const REFRESH_DELAY_MS = 300;
 /** 출발 · 도착 카드 → 다음 버스 카드 간격 (Figma 2:4744 아래 232 → 2:4777 259) */
 const CARD_GAP = 27;
 
@@ -25,7 +23,7 @@ const CARD_GAP = 27;
 export default function BusScreen() {
   const [direction, select] = useShuttleDirection();
   const board = useShuttleBoard(direction);
-  const { stops, now, next, transfers, timetable, reversedTimetable, reversed, needsReview } = board;
+  const { stops, now, next, transfers, timetable, reversedTimetable, reversed, isReference, needsReview } = board;
   const [refreshing, setRefreshing] = useState(false);
   const [picking, setPicking] = useState<StopEnd | null>(null);
   const location = useUserLocation();
@@ -40,12 +38,14 @@ export default function BusScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** 당겨서 새로고침. 기준 시각을 갱신하면 다음 버스 · 시간표 · 마지막 업데이트가 함께 다시 계산된다 */
+  /** 당겨서 새로고침. 서버 시간표 확인을 기다린다. */
   const refresh = async () => {
-    refreshShuttleClock();
     setRefreshing(true);
-    await new Promise((r) => setTimeout(r, REFRESH_DELAY_MS));
-    setRefreshing(false);
+    try {
+      await board.refresh();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   return (
@@ -70,25 +70,29 @@ export default function BusScreen() {
       >
         <RouteCard direction={direction} stops={stops} onSwap={() => select(reversed)} onPick={setPicking} />
         <View style={{ height: CARD_GAP }} />
-        {/* 카드 버튼은 기준 시각만 갱신한다. 당겨서 새로고침 스피너는 띄우지 않는다 */}
-        <NextBusCard next={next} onRefresh={refreshShuttleClock} />
-        {transfers ? (
+        <NextBusCard next={next} isReference={isReference} onRefresh={() => void board.refresh()} />
+        {transfers && (!isReference || transfers.length > 0) ? (
           <>
             <View style={{ height: spacing.xl }} />
             <TransferCard school={stops.main_campus?.name ?? ''} connections={transfers} />
           </>
         ) : null}
-        <View style={{ height: 28 }} />
-        <TimetableSection
-          key={direction} // 방면이 바뀌면 지난 시간 펼침도 처음(접힘)으로
-          now={now}
-          dayType={dayTypeOf(now)}
-          needsReview={needsReview}
-          cards={[
-            { title: routeTitle(direction, stops), timetable },
-            { title: routeTitle(reversed, stops), timetable: reversedTimetable },
-          ]}
-        />
+        {next.status !== 'unavailable' ? (
+          <>
+            <View style={{ height: 28 }} />
+            <TimetableSection
+              key={direction} // 방면이 바뀌면 지난 시간 펼침도 처음(접힘)으로
+              now={now}
+              dayType={dayTypeOf(now)}
+              isReference={isReference}
+              needsReview={needsReview}
+              cards={[
+                { title: routeTitle(direction, stops), timetable },
+                { title: routeTitle(reversed, stops), timetable: reversedTimetable },
+              ]}
+            />
+          </>
+        ) : null}
       </GradientScrollView>
       <StopPickerSheet
         visible={picking !== null}

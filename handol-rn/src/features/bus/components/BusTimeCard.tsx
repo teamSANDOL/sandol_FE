@@ -12,7 +12,6 @@ import {
 } from '@/design-system';
 import { useShuttleBoard, useShuttleDirection } from '../hooks';
 import { DIRECTIONS, isSegment, reversedDirection, type StopId } from '../model';
-import { refreshShuttleClock } from '../store';
 import { Countdown } from './Countdown';
 import { DepartureRow } from './DepartureRow';
 
@@ -25,7 +24,7 @@ const SHORT_NAME: Record<StopId, string> = { main_campus: '학교', jeongwang: '
  */
 export function BusTimeCard({ onPress }: { onPress?: () => void }) {
   const [direction, select] = useShuttleDirection();
-  const { next, upcoming, stops, nowMinutes } = useShuttleBoard(direction);
+  const { next, upcoming, stops, nowMinutes, isReference, refresh } = useShuttleBoard(direction);
   const { origin, destination } = DIRECTIONS[direction];
   // 머리글이 이미 다음 출발을 말하므로 같은 정시편은 빼고 그다음 편부터 보인다
   const departures = upcoming.filter((e) => isSegment(e) || e.start !== next.departureMinutes);
@@ -36,9 +35,10 @@ export function BusTimeCard({ onPress }: { onPress?: () => void }) {
         from={SHORT_NAME[origin]}
         to={SHORT_NAME[destination]}
         onSwap={() => select(reversedDirection(direction))}
-        onRefresh={refreshShuttleClock}
+        onRefresh={() => void refresh()}
       />
       <View style={styles.body}>
+        {isReference ? <HText variant="caption" tone="muted">참고 시간표</HText> : null}
         <Countdown next={next} nowMinutes={nowMinutes} />
         <View style={{ height: 24 }} />
         <HandolIconLabel icon={<Icon name="busStop" />} label={stops[origin]?.name ?? ''} variant="headline" weight="bold" gap={9} />
@@ -52,10 +52,14 @@ export function BusTimeCard({ onPress }: { onPress?: () => void }) {
             ))}
           </View>
         )}
-        <View style={{ height: 20 }} />
-        <View style={{ alignItems: 'center' }}>
-          <HandolNote text="도착 시간은 교통 상황에 따라 달라질 수 있어요." />
-        </View>
+        {next.status !== 'unavailable' ? (
+          <>
+            <View style={{ height: 20 }} />
+            <View style={{ alignItems: 'center' }}>
+              <HandolNote text="도착 시간은 교통 상황에 따라 달라질 수 있어요." />
+            </View>
+          </>
+        ) : null}
       </View>
     </HandolCard>
   );
