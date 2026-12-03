@@ -6,6 +6,8 @@ export type HPressableProps = Omit<PressableProps, 'style'> & {
   /** 눌렀을 때 덮는 색. 기본은 primary 8% 물결 */
   rippleColor?: string;
   borderless?: boolean;
+  /** 물결 반지름(dp). borderless 물결이 요소 밖으로 번지지 않게 할 때 준다 */
+  rippleRadius?: number;
 };
 
 /** iOS 는 물결이 없어 눌린 동안 살짝 투명하게 보인다 */
@@ -13,10 +15,10 @@ const IOS_PRESSED_OPACITY = 0.7;
 const iosPressed = Platform.OS === 'ios' ? { opacity: IOS_PRESSED_OPACITY } : null;
 
 /** Material InkWell 대응. Android 물결, iOS 눌림 투명도 */
-export function HPressable({ style, rippleColor = 'rgba(56,130,211,0.12)', borderless = false, ...rest }: HPressableProps) {
+export function HPressable({ style, rippleColor = 'rgba(56,130,211,0.12)', borderless = false, rippleRadius, ...rest }: HPressableProps) {
   return (
     <RNPressable
-      android_ripple={{ color: rippleColor, borderless, foreground: true }}
+      android_ripple={{ color: rippleColor, borderless, foreground: true, radius: rippleRadius }}
       style={({ pressed }) => [typeof style === 'function' ? style(pressed) : style, pressed && iosPressed]}
       {...rest}
     />
