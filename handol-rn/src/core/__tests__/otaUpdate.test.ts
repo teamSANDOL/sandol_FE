@@ -7,6 +7,14 @@ function load(): () => Promise<void> {
   return applyUpdate;
 }
 
+describe('versionLabel', () => {
+  test('shows the OTA revision next to the store version', () => {
+    const { versionLabel, OTA_REVISION } = require('../otaUpdate');
+    expect(versionLabel('0.3.25')).toBe(OTA_REVISION ? `v0.3.25 (OTA ${OTA_REVISION})` : 'v0.3.25');
+    expect(versionLabel(null)).toBe('');
+  });
+});
+
 describe('applyUpdate', () => {
   const dev = (globalThis as { __DEV__?: boolean }).__DEV__;
   beforeAll(() => void ((globalThis as { __DEV__?: boolean }).__DEV__ = false));
