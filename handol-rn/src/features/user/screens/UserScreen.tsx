@@ -64,7 +64,8 @@ export default function UserScreen() {
         title="마이페이지"
         onBack={() => router.back()}
         showUser={false}
-        horizontalPadding={metrics.pageGutter - 10}
+        // 마이페이지 뒤로 아이콘은 다른 화면(x34)보다 10 왼쪽(x24, Figma 2:6158 · 2:6161)에 있다
+        horizontalPadding={metrics.pageGutter - 20}
         trailing={
           session ? (
             <BarIconButton label="로그아웃" onPress={() => setConfirming(true)}>

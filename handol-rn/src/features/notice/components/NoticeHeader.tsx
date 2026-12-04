@@ -99,11 +99,11 @@ export function SummaryRow({ total }: { total: number }) {
 }
 
 const styles = StyleSheet.create({
-  // Figma 2:6056: 높이 51, 돋보기 24 (왼쪽 11, 힌트까지 11), 오른쪽 필터 20 (끝에서 13)
+  // Figma 2:6056: 높이 51, 돋보기 24 x11(테두리 1 안쪽 10), 힌트 x46, 오른쪽 필터 20 끝 여백 23(2:6061, 테두리 1 + 22)
   search: { flexDirection: 'row', alignItems: 'center', height: 51, backgroundColor: colors.background, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
-  searchIcon: { paddingHorizontal: 11 },
+  searchIcon: { paddingLeft: 10, paddingRight: 11 },
   input: { ...typography.caption, flex: 1, paddingVertical: 0, paddingHorizontal: 0 },
-  searchTail: { width: 20, height: 20, marginRight: 13, alignItems: 'center', justifyContent: 'center' },
+  searchTail: { width: 20, height: 20, marginRight: 22, alignItems: 'center', justifyContent: 'center' },
   clear: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   chipRow: { flexDirection: 'row', gap: CHIP_GAP },
   chipClip: { flex: 1, borderRadius: radius.md, overflow: 'hidden' },

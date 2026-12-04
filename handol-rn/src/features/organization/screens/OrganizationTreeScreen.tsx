@@ -21,7 +21,10 @@ import { searchOrganizationTree, type OrganizationGroup } from '../model';
 
 /** 시안 Frame 2147234888 의 모서리 */
 const CARD_RADIUS = 16;
-const CARD_PADDING = { paddingHorizontal: metrics.cardInset, paddingVertical: 32 } as const;
+/** 카드 안쪽 좌우 21 · 위아래 33 (Figma 2:5993 안 2:5994 x21 y33) */
+const CARD_PADDING = { paddingHorizontal: 21, paddingVertical: 33 } as const;
+/** 뒤로 아이콘 → 제목 21 (Figma 2:6043: 아이콘 24, 제목 x45). 뒤로 버튼 둘레 여백 10 에 11 을 더한다 */
+const TITLE_GAP_EXTRA = 21 - 10;
 
 /**
  * 학과/부서 조직도 (Figma 2158:882).
@@ -36,7 +39,11 @@ export default function OrganizationTreeScreen() {
     <View style={styles.root}>
       <AppTopBar
         title="학과/부서 조직도"
-        titleNode={<HText variant="title">학과/부서 조직도</HText>}
+        titleNode={
+          <HText variant="title" style={{ marginLeft: TITLE_GAP_EXTRA }}>
+            학과/부서 조직도
+          </HText>
+        }
         onBack={() => router.back()}
         horizontalPadding={metrics.pageGutter - 10}
       />
@@ -122,7 +129,7 @@ function SearchResultCard({ root, query }: { root: OrganizationGroup; query: str
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: metrics.pageGutter, paddingTop: 38, paddingBottom: spacing.xl },
-  // 시안 검색창(2:5988)은 테두리만 있고 그림자가 없다 (위 HandolCard isFlat)
-  searchCard: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 11, paddingRight: metrics.cardInset, paddingTop: 13, paddingBottom: 14 },
+  // 시안 검색창(2:5988)은 테두리만 있고 그림자가 없다 (위 HandolCard isFlat). 높이 51 = 테두리 2 + 12 + 24 + 13, 돋보기 x11 · 글자 x46
+  searchCard: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 10, paddingRight: metrics.cardInset, paddingTop: 12, paddingBottom: 13 },
   input: { flex: 1, height: 24, padding: 0, textAlignVertical: 'center', fontFamily: typography.caption.fontFamily, fontSize: typography.caption.fontSize, color: colors.text },
 });

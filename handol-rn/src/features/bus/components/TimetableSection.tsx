@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HPressable, HText, MaterialIcon, colors, radius, spacing } from '@/design-system';
+import { Chevron, HPressable, HText, colors, radius, spacing } from '@/design-system';
 import type { ShuttleDayType, ShuttleTimetable } from '../model';
 import { dayLabel, footerText, isPastEntry } from '../timetableView';
 import { TimetableCard } from './TimetableCard';
+
+/** 글자 x20 (Figma 2:4807) 에서 테두리 1 을 뺀 값 */
+const TOGGLE_PAD_LEFT = 19;
+/**
+ * 셰브런(9x16 을 돌려 16x9 로 보임, 2:4808)의 보이는 오른쪽 끝이 줄 끝에서 13.
+ * 돌린 그림은 9 폭 칸 양옆으로 (16 - 9) / 2 씩 넘치므로 칸 기준 여백은 13 + 3.5 - 테두리 1.
+ */
+const TOGGLE_PAD_RIGHT = 13 + (16 - 9) / 2 - 1;
 
 export type TimetableCardData = { title: string; timetable: ShuttleTimetable | null };
 
@@ -64,7 +72,7 @@ function PastToggle({ expanded, onPress }: { expanded: boolean; onPress: () => v
         <HText variant="caption" style={{ flex: 1 }}>
           {expanded ? '지난 시간 접기' : '지난 시간 보기'}
         </HText>
-        <MaterialIcon name={expanded ? 'keyboardArrowUp' : 'keyboardArrowDown'} size={20} color={colors.text} />
+        <Chevron direction={expanded ? 'up' : 'down'} color={colors.text} />
       </HPressable>
     </View>
   );
@@ -87,5 +95,5 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.background,
   },
-  toggle: { minHeight: 28, paddingLeft: 20, paddingRight: 10, flexDirection: 'row', alignItems: 'center' },
+  toggle: { minHeight: 28, paddingLeft: TOGGLE_PAD_LEFT, paddingRight: TOGGLE_PAD_RIGHT, flexDirection: 'row', alignItems: 'center' },
 });
