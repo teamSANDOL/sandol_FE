@@ -61,11 +61,23 @@ export function EmptyClassPanel({ focusBuilding, onBack, onBuildingPress }: Prop
   const total = items?.reduce((s, e) => s + e.emptyCount, 0) ?? 0;
   const rows = items ? visibleRows(items, search, sort) : null;
 
-  const scrollToFocus = (name: string | null) => {
-    const y = name ? cardY.current[name] : undefined;
-    if (y !== undefined) scrollTo?.(y); // Flutter ensureVisible(alignment 0, 300ms easeOut)
+  /** 이미 스크롤해 준 포커스 건물. 검색 · 정렬 · 재조회 때마다 그 카드로 다시 끌려가지 않게 한 번만 쓴다 */
+  const scrolledFor = useRef<string | null>(null);
+  const scrollToFocus = () => {
+    const name = focusBuilding;
+    if (!name) {
+      scrolledFor.current = null;
+      return;
+    }
+    if (scrolledFor.current === name) return;
+    // 필터로 사라진 건물이면 낡은 위치로 가지 않는다
+    if (!rows?.some((r) => r.building.className === name)) return;
+    const y = cardY.current[name];
+    if (y === undefined) return;
+    scrolledFor.current = name;
+    scrollTo?.(y); // Flutter ensureVisible(alignment 0, 300ms easeOut)
   };
-  useEffect(() => scrollToFocus(focusBuilding), [focusBuilding, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(scrollToFocus, [focusBuilding, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SheetScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -122,7 +134,7 @@ export function EmptyClassPanel({ focusBuilding, onBack, onBuildingPress }: Prop
               style={{ marginBottom: spacing.md }}
               onLayout={(e) => {
                 cardY.current[r.building.className] = e.nativeEvent.layout.y;
-                if (r.building.className === focusBuilding) scrollToFocus(focusBuilding);
+                if (r.building.className === focusBuilding) scrollToFocus();
               }}
             >
               <BuildingRoomsCard rows={r} onPress={() => onBuildingPress(r.building)} />

@@ -13,11 +13,24 @@ export function Grip() {
 }
 
 /** 지도 왼쪽 원형 버튼 (46x46, 2451:1122 Frame 2147235235/6) */
-export function RoundButton({ label, icon, iconSize = 22, onPress }: { label: string; icon: MaterialIconName; iconSize?: number; onPress: () => void }) {
+export function RoundButton({
+  label,
+  icon,
+  iconSize = 22,
+  busy = false,
+  onPress,
+}: {
+  label: string;
+  icon: MaterialIconName;
+  iconSize?: number;
+  /** 기다리는 중이면 아이콘 자리에 스피너 */
+  busy?: boolean;
+  onPress: () => void;
+}) {
   return (
     <View style={styles.round}>
-      <HPressable accessibilityRole="button" accessibilityLabel={label} borderless onPress={onPress} style={styles.roundInner}>
-        <MaterialIcon name={icon} size={iconSize} color={colors.text} />
+      <HPressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }} borderless onPress={onPress} style={styles.roundInner}>
+        {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <MaterialIcon name={icon} size={iconSize} color={colors.text} />}
       </HPressable>
     </View>
   );
@@ -120,6 +133,15 @@ export function RefreshingChip() {
       <ActivityIndicator size="small" color={colors.primary} style={styles.spinner} />
       <View style={{ width: spacing.sm }} />
       <HText variant="caption">빈 강의실 갱신 중</HText>
+    </HandolCard>
+  );
+}
+
+/** 빈 강의실을 못 불러왔을 때의 작은 표시. 누르면 다시 불러온다 (RefreshingChip 과 같은 모양) */
+export function LoadFailedChip({ onRetry }: { onRetry: () => void }) {
+  return (
+    <HandolCard padding={0} contentStyle={styles.chip} onPress={onRetry} accessibilityLabel="빈 강의실을 불러오지 못했어요. 다시 시도">
+      <HText variant="caption">빈 강의실을 불러오지 못했어요 · 다시 시도</HText>
     </HandolCard>
   );
 }

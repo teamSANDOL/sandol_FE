@@ -2,8 +2,9 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
+import { useHardwareBack } from '@/core/hooks/useHardwareBack';
 import { openExternalLink } from '@/core/utils/externalLink';
-import { AppTopBar, BarIconButton, HText, LoadingIndicator, colors } from '@/design-system';
+import { AppTopBar, BarIconButton, ErrorRetryView, HText, LoadingIndicator, colors } from '@/design-system';
 import { cachedNotice } from '../api';
 import { RefreshIcon } from '../components/NoticeIcons';
 import { keyOf } from '../model';
@@ -17,10 +18,24 @@ export default function NoticeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const web = useRef<ComponentRef<typeof WebView>>(null);
   const [isLoading, setIsLoading] = useState(true);
+  /** 오프라인 등으로 원문을 못 열었을 때. WebView 기본 오류 페이지 대신 앱의 '다시 시도' 화면을 덮는다 */
+  const [hasError, setHasError] = useState(false);
+  /** 원문 안에서 다른 페이지로 옮겨 갔으면 안드로이드 뒤로가기는 그 기록부터 되돌린다 */
+  const canGoBack = useRef(false);
   const bookmarks = useBookmarks();
   const notice = cachedNotice(id) ?? bookmarks.find((n) => keyOf(n) === id);
   // 목록이 밑에 있으면 목록까지 닫고, 알림으로 바로 열려 상세뿐이면 상세를 목록으로 바꾼다
   const goBack = () => router.dismissTo('/notice');
+  const reload = () => {
+    setHasError(false);
+    web.current?.reload();
+  };
+
+  useHardwareBack(() => {
+    if (!canGoBack.current) return false;
+    web.current?.goBack();
+    return true;
+  });
 
   return (
     <View style={styles.screen}>
@@ -29,7 +44,7 @@ export default function NoticeDetailScreen() {
         onBack={goBack}
         showUser={false}
         trailing={
-          <BarIconButton label="새로고침" onPress={() => web.current?.reload()}>
+          <BarIconButton label="새로고침" onPress={reload}>
             <RefreshIcon size={24} color={colors.text} />
           </BarIconButton>
         }
@@ -42,8 +57,16 @@ export default function NoticeDetailScreen() {
             javaScriptEnabled
             injectedJavaScript={HIDE_SCHOOL_CHROME}
             originWhitelist={['https://*', 'http://*']}
-            onLoadStart={() => setIsLoading(true)}
+            onLoadStart={() => {
+              setIsLoading(true);
+              // 뒤로가기 등으로 다른 페이지를 불러오기 시작하면 이전 오류 덮개를 걷는다
+              setHasError(false);
+            }}
             onLoadEnd={() => setIsLoading(false)}
+            onError={() => setHasError(true)}
+            onNavigationStateChange={(s) => {
+              canGoBack.current = s.canGoBack;
+            }}
             onShouldStartLoadWithRequest={(req: { url: string }) => {
               if (isWebUrl(req.url)) return true;
               void openExternalLink(req.url);
@@ -53,6 +76,11 @@ export default function NoticeDetailScreen() {
           {isLoading && (
             <View style={styles.loading} pointerEvents="none">
               <LoadingIndicator />
+            </View>
+          )}
+          {hasError && (
+            <View style={styles.error}>
+              <ErrorRetryView title="공지를 불러올 수 없습니다." onRetry={reload} />
             </View>
           )}
         </View>
@@ -70,4 +98,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   missing: { textAlign: 'center', paddingVertical: 60 },
+  error: { ...StyleSheet.absoluteFill, backgroundColor: colors.background },
 });

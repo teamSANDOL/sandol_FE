@@ -21,7 +21,8 @@ export default function MealScreen() {
   const meals = useMeals(day);
 
   const isToday = day === today;
-  const menus = restaurants.data && meals.data ? buildRestaurantMenus(restaurants.data, meals.data) : null;
+  // 이전 날 값(placeholder)으로 기본 끼니를 정하지 않는다: 받는 동안은 지금 끼니를 따른다
+  const menus = restaurants.data && meals.data && !meals.isPlaceholderData ? buildRestaurantMenus(restaurants.data, meals.data) : null;
   const mealType = picked ?? defaultMeal({ isToday, menus });
 
   return (

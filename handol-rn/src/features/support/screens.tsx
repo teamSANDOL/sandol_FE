@@ -78,7 +78,7 @@ export function AnnouncementListScreen() {
           <HandolCard contentStyle={{ paddingHorizontal: metrics.cardInset, paddingVertical: spacing.xs }}>
             {query.data.map((a, i) => (
               <View key={a.id} style={[styles.clip, i > 0 && styles.divider]}>
-                <HPressable accessibilityRole="button" onPress={() => router.push(`/user/announcements/${a.id}`)} style={styles.row}>
+                <HPressable accessibilityRole="button" onPress={() => router.push(`/user/announcements/${a.id}`, { dangerouslySingular: true })} style={styles.row}>
                   <View style={{ flex: 1, gap: 4 }}>
                     <HText variant="caption" tone="accent">
                       {[a.pinned ? '고정' : null, CATEGORY_LABELS[a.category] ?? null].filter(Boolean).join(' · ')}

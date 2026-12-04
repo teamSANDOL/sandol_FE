@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -26,6 +26,8 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!toast) return;
+    // accessibilityLiveRegion 은 안드로이드 전용이라 iOS VoiceOver 에는 직접 읽어 준다(안드로이드는 두 번 읽히므로 제외)
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(toast.message);
     const timer = setTimeout(() => hideToast(toast.id), toast.durationMs);
     return () => clearTimeout(timer);
   }, [toast]);

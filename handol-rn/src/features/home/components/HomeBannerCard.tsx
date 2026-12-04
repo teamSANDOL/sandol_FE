@@ -14,7 +14,8 @@ export function openBannerLink(link: BannerLink): void {
   }
   const location = link.location as Parameters<typeof router.push>[0];
   if (isTabRoute(link.location)) router.navigate(location);
-  else router.push(location);
+  // 연타해도 같은 화면이 두 번 쌓이지 않게 한다
+  else router.push(location, { dangerouslySingular: true });
 }
 
 function TextBanner({ banner }: { banner: HomeBanner }) {
