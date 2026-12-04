@@ -7,6 +7,7 @@ import { createVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { useAuth } from '@/core/auth/AuthProvider';
 import { guestAccess } from '@/core/auth/guestAccess';
 import { applyUpdate } from '@/core/otaUpdate';
+import { promptStoreUpdate } from '@/core/storeUpdate';
 import { colors, images } from '@/design-system';
 import { discardPendingPush } from '@/features/push/pushService';
 import { prefetchHome } from '../prefetchHome';
@@ -45,7 +46,10 @@ export default function SplashScreen() {
   // 영상 층(플레이어 + 뷰)을 먼저 내린 다음 렌더에서 화면을 바꾼다. 둘을 한 컴포넌트가 함께 해제해야
   // "이미 해제된 player 를 뷰에 붙이는" 순서 오류가 나지 않는다.
   useEffect(() => {
-    if (target) router.replace(target);
+    if (!target) return;
+    router.replace(target);
+    // 첫 화면이 뜬 뒤 스토어 새 빌드를 확인한다(기다리지 않음)
+    void promptStoreUpdate();
   }, [target]);
 
   return (

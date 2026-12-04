@@ -88,7 +88,8 @@ module.exports = {
       buildNumber: '3026',
       supportsTablet: false,
       // 표준 HTTPS 만 쓴다(수출 규정 면제). 없으면 빌드·제출 때마다 묻는다.
-      infoPlist: { ITSAppUsesNonExemptEncryption: false },
+      // AppStoreCountry: 앱 내 업데이트(expo-in-app-updates)가 한국 App Store 에서 버전을 찾는다
+      infoPlist: { ITSAppUsesNonExemptEncryption: false, AppStoreCountry: 'kr' },
       ...(hasIosFirebase && { googleServicesFile: iosFirebaseFile }),
     },
     plugins: [
