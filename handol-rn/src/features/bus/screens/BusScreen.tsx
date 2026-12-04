@@ -9,11 +9,12 @@ import { directionAfterPick, type StopEnd } from '../stopPick';
 import { DIRECTIONS } from '../model';
 import { TimetableSection } from '../components/TimetableSection';
 import { TransferCard } from '../components/TransferCard';
-import { useShuttleBoard, useShuttleDirection } from '../hooks';
+import { useRefreshShuttle, useShuttleBoard, useShuttleDirection } from '../hooks';
 import { dayTypeOf } from '../scheduleData';
-import { refreshShuttleClock } from '../store';
+import { hapticSelection } from '@/core/haptics';
 import { routeTitle } from '../timetableView';
 
+/** 시간표가 바로 와도 당겨서 새로고침 스피너가 깜빡이고 사라지지 않게 최소로 보이는 시간 */
 const REFRESH_DELAY_MS = 300;
 /** 출발 · 도착 카드 → 다음 버스 카드 간격 (Figma 2:4744 아래 232 → 2:4777 259) */
 const CARD_GAP = 27;
@@ -30,6 +31,7 @@ export default function BusScreen() {
   const [picking, setPicking] = useState<StopEnd | null>(null);
   const location = useUserLocation();
   const retryLocation = useRefreshUserLocation();
+  const refreshShuttle = useRefreshShuttle();
 
   // 사용자가 직접 연 화면이므로 위치를 스스로 얻는다. 이전에 못 얻었으면(권한 미결정 포함) 다시 시도하고,
   // 영구 거부 · 위치 꺼짐이면 묻지 않는다(useRefreshUserLocation 이 걸러 준다).
@@ -40,11 +42,10 @@ export default function BusScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** 당겨서 새로고침. 기준 시각을 갱신하면 다음 버스 · 시간표 · 마지막 업데이트가 함께 다시 계산된다 */
+  /** 당겨서 새로고침. 기준 시각을 맞추고 서버 시간표를 다시 받는 동안 스피너를 유지한다 */
   const refresh = async () => {
-    refreshShuttleClock();
     setRefreshing(true);
-    await new Promise((r) => setTimeout(r, REFRESH_DELAY_MS));
+    await Promise.all([refreshShuttle(), new Promise((r) => setTimeout(r, REFRESH_DELAY_MS))]);
     setRefreshing(false);
   };
 
@@ -54,8 +55,6 @@ export default function BusScreen() {
         title="셔틀버스"
         titleNode={<HText variant="title">셔틀버스</HText>}
         onBack={() => router.navigate('/(tabs)/home')}
-        // 뒤로가기 버튼(44) 안의 아이콘(24)이 본문 여백(33)에 맞게
-        horizontalPadding={metrics.pageGutter - 10}
       />
       <GradientScrollView
         onRefresh={refresh}
@@ -70,8 +69,14 @@ export default function BusScreen() {
       >
         <RouteCard direction={direction} stops={stops} onSwap={() => select(reversed)} onPick={setPicking} />
         <View style={{ height: CARD_GAP }} />
-        {/* 카드 버튼은 기준 시각만 갱신한다. 당겨서 새로고침 스피너는 띄우지 않는다 */}
-        <NextBusCard next={next} onRefresh={refreshShuttleClock} />
+        {/* 카드 버튼은 당겨서 새로고침 스피너를 띄우지 않는다. 같은 분이면 화면이 그대로라 햅틱으로 반응한다 */}
+        <NextBusCard
+          next={next}
+          onRefresh={() => {
+            hapticSelection();
+            void refreshShuttle();
+          }}
+        />
         {transfers ? (
           <>
             <View style={{ height: spacing.xl }} />

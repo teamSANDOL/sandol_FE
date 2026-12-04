@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Chevron, HPressable, HText, colors, metrics, radius, spacing } from '@/design-system';
+import { Chevron, HandolIconButton, HandolTextButton, HText, colors, metrics, radius, spacing, tones, touchHitSlopY, typography } from '@/design-system';
 import { showComingSoon } from '@/design-system';
 import { MaterialIcon } from '@/features/empty_class/components/MaterialIcon';
 import type { EmptyClass } from '@/features/empty_class/model';
@@ -12,13 +12,21 @@ import { SheetScrollView } from './SheetScrollView';
 // 교내 시설(식당 · 카페 · 편의점 등)은 위치·운영 정보 API가 아직 없어
 // 빈 강의실 외 시설은 누르면 '준비중' 안내만 띄운다.
 
-function Tile({ k, onPress, enabled = true }: { k: FacilityKey; onPress?: () => void; enabled?: boolean }) {
+function Tile({ k, onPress, enabled = true, size }: { k: FacilityKey; onPress?: () => void; enabled?: boolean; size?: number }) {
   const f = facilities[k];
   const icon = 'icon' in f ? { asset: f.icon, material: f.material } : { material: f.material };
-  return <FacilityTile label={f.label} icon={icon} enabled={enabled} onPress={onPress ?? showComingSoon} />;
+  return <FacilityTile label={f.label} icon={icon} size={size} enabled={enabled} onPress={onPress ?? showComingSoon} />;
 }
 
-const tiles = (keys: readonly FacilityKey[], enabled = true) => keys.map((k) => <Tile key={k} k={k} enabled={enabled} />);
+const tiles = (keys: readonly FacilityKey[], enabled = true, size?: number) => keys.map((k) => <Tile key={k} k={k} enabled={enabled} size={size} />);
+/** 시안은 한 줄 5개(타일 47). 빈 강의실을 더한 6개 줄은 360dp 에서 붙지 않게 줄인다 */
+const HOME_TILE = 40;
+/** 닫기 X 는 24x24 (Figma 2:5956), 누를 영역은 HandolIconButton 이 44 로 넓힌다 */
+const CLOSE_SIZE = 24;
+/** '전체보기' 는 글자 한 줄 높이라 위아래만 넓힌다 */
+const SHOW_ALL_HIT_SLOP = touchHitSlopY(typography.caption.lineHeight ?? 0);
+/** '선택한 곳 다시 누르기' 줄 높이는 X 아이콘(24) */
+const DESELECT_HIT_SLOP = touchHitSlopY(metrics.iconSize);
 
 /** 시트 본문 여백. 패널마다 위 · 아래 여백이 다르다 (campus_panels.dart ListView padding) */
 function SheetScroll({ children, top = 8.5, bottom = spacing.lg }: { children: React.ReactNode; top?: number; bottom?: number }) {
@@ -41,20 +49,22 @@ export function CampusHomePanel({ onEmptyClass, onShowAll }: { onEmptyClass: () 
         <HText variant="headline" weight="bold" style={{ flex: 1 }}>
           지금 많이 찾는 시설
         </HText>
-        <View style={styles.clip}>
-          <HPressable accessibilityRole="button" onPress={onShowAll} style={styles.showAll}>
-            <HText variant="caption" tone="muted">
-              전체보기
-            </HText>
-            <View style={{ width: 4 }} />
-            <Chevron muted />
-          </HPressable>
-        </View>
+        {/* 제목 줄 높이(Figma 2:5003)를 지키려 최소 높이 대신 hitSlop 으로 누르는 칸을 44 로 넓힌다 */}
+        <HandolTextButton
+          label="전체보기"
+          onPress={onShowAll}
+          color={tones.muted}
+          weight={null}
+          trailing={<Chevron muted />}
+          minHeight={0}
+          hitSlop={SHOW_ALL_HIT_SLOP}
+          style={styles.showAll}
+        />
       </View>
       <View style={{ height: spacing.md }} />
       <TileRow>
-        <Tile k="emptyClass" onPress={onEmptyClass} />
-        {tiles(['restaurant', 'cafe', 'store', 'printer', 'studyRoom'])}
+        <Tile k="emptyClass" onPress={onEmptyClass} size={HOME_TILE} />
+        {tiles(['restaurant', 'cafe', 'store', 'printer', 'studyRoom'], true, HOME_TILE)}
       </TileRow>
     </SheetScroll>
   );
@@ -68,9 +78,7 @@ export function FacilityFilterPanel({ onClose, onEmptyClass }: { onClose: () => 
         <HText variant="headline" weight="bold" style={{ flex: 1 }}>
           표시할 시설 선택
         </HText>
-        <HPressable accessibilityRole="button" accessibilityLabel="닫기" hitSlop={12} borderless onPress={onClose} style={styles.close}>
-          <MaterialIcon name="close" size={24} color={colors.text} />
-        </HPressable>
+        <HandolIconButton label="닫기" onPress={onClose} size={CLOSE_SIZE} icon={<MaterialIcon name="close" size={CLOSE_SIZE} color={colors.text} />} />
       </View>
       <View style={{ height: spacing.lg }} />
       <TileRow>
@@ -87,14 +95,18 @@ export function FacilityFilterPanel({ onClose, onEmptyClass }: { onClose: () => 
 /** '선택한 곳 다시 누르기' + X (Figma 2905:2467) */
 function DeselectButton({ onPress }: { onPress: () => void }) {
   return (
-    <View style={[styles.clip, { flexShrink: 1, maxWidth: '66%' }]}>
-      <HPressable accessibilityRole="button" onPress={onPress} style={styles.deselect}>
-        <HText variant="caption" tone="muted" style={{ textAlign: 'right', flexShrink: 1 }}>
-          선택한 곳 다시 누르기
-        </HText>
-        <MaterialIcon name="close" size={metrics.iconSize} color={colors.inactive} />
-      </HPressable>
-    </View>
+    <HandolTextButton
+      label="선택한 곳 다시 누르기"
+      onPress={onPress}
+      color={tones.muted}
+      weight={null}
+      trailing={<MaterialIcon name="close" size={metrics.iconSize} color={colors.inactive} />}
+      minHeight={0}
+      hitSlop={DESELECT_HIT_SLOP}
+      clipStyle={styles.deselectClip}
+      style={styles.deselect}
+      textStyle={styles.deselectText}
+    />
   );
 }
 
@@ -207,17 +219,16 @@ function Summary({ directions, onDetail, onEmptyClass }: { directions: React.Rea
 const styles = StyleSheet.create({
   content: { paddingHorizontal: metrics.pageGutter },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
-  clip: { borderRadius: radius.md, overflow: 'hidden' },
-  showAll: { flexDirection: 'row', alignItems: 'center' },
-  /** 닫기 X 는 24x24 (Figma 2:5956), 누를 영역은 hitSlop 으로 넓힌다 */
-  close: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  showAll: { gap: spacing.xs },
   header: { flexDirection: 'row', alignItems: 'center' },
   // 손잡이 아래 사진까지 4 (Figma 2905:2464 y27)
   photo: { width: 100, height: 80, padding: spacing.md, borderRadius: radius.md, backgroundColor: MapColors.tile },
   photoImage: { flex: 1 },
   // 사진과 글 사이 5 (2905:2464 ~ 2905:2472)
   headerText: { flex: 1, minWidth: 0, marginLeft: 5 },
-  deselect: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  deselectClip: { flexShrink: 1, maxWidth: '66%' },
+  deselect: { gap: 3 },
+  deselectText: { textAlign: 'right' },
   tabLine: { height: 8, width: '100%', alignItems: 'center', justifyContent: 'center' },
   tabDivider: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: MapColors.line },
   tabBar: { width: 50, height: 8, borderRadius: 4, backgroundColor: colors.primary },

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import {
   ErrorRetryView,
+  HandolIconButton,
   HPressable,
   HText,
   Icon,
@@ -32,6 +33,10 @@ interface Props {
   onBuildingPress: (b: EmptyClass) => void;
 }
 
+/** 뒤로 버튼은 시안에 없는 기능 진입점. 제목 줄 높이 22 를 넘지 않게 두고 눌리는 영역만 44 로 넓힌다. */
+const BACK_W = 32;
+const BACK_H = 22;
+
 const SORT_OPTIONS: PopupOption<RoomSort>[] = (['building', 'count'] as const).map((s) => ({ label: ROOM_SORT_LABEL[s], value: s }));
 const PERIOD_OPTIONS: PopupOption<ClassPeriod>[] = [
   { label: '전체 교시', value: allPeriods },
@@ -56,11 +61,23 @@ export function EmptyClassPanel({ focusBuilding, onBack, onBuildingPress }: Prop
   const total = items?.reduce((s, e) => s + e.emptyCount, 0) ?? 0;
   const rows = items ? visibleRows(items, search, sort) : null;
 
-  const scrollToFocus = (name: string | null) => {
-    const y = name ? cardY.current[name] : undefined;
-    if (y !== undefined) scrollTo?.(y); // Flutter ensureVisible(alignment 0, 300ms easeOut)
+  /** 이미 스크롤해 준 포커스 건물. 검색 · 정렬 · 재조회 때마다 그 카드로 다시 끌려가지 않게 한 번만 쓴다 */
+  const scrolledFor = useRef<string | null>(null);
+  const scrollToFocus = () => {
+    const name = focusBuilding;
+    if (!name) {
+      scrolledFor.current = null;
+      return;
+    }
+    if (scrolledFor.current === name) return;
+    // 필터로 사라진 건물이면 낡은 위치로 가지 않는다
+    if (!rows?.some((r) => r.building.className === name)) return;
+    const y = cardY.current[name];
+    if (y === undefined) return;
+    scrolledFor.current = name;
+    scrollTo?.(y); // Flutter ensureVisible(alignment 0, 300ms easeOut)
   };
-  useEffect(() => scrollToFocus(focusBuilding), [focusBuilding, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(scrollToFocus, [focusBuilding, rows?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SheetScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
@@ -68,9 +85,7 @@ export function EmptyClassPanel({ focusBuilding, onBack, onBuildingPress }: Prop
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
-            <HPressable accessibilityRole="button" accessibilityLabel="뒤로" hitSlop={10} borderless onPress={onBack} style={styles.back}>
-              <Icon name="backArrow" />
-            </HPressable>
+            <HandolIconButton label="뒤로" onPress={onBack} width={BACK_W} height={BACK_H} style={styles.back} icon={<Icon name="backArrow" />} />
             <HText variant="headline" weight="bold">
               빈 강의실 현황
             </HText>
@@ -119,7 +134,7 @@ export function EmptyClassPanel({ focusBuilding, onBack, onBuildingPress }: Prop
               style={{ marginBottom: spacing.md }}
               onLayout={(e) => {
                 cardY.current[r.building.className] = e.nativeEvent.layout.y;
-                if (r.building.className === focusBuilding) scrollToFocus(focusBuilding);
+                if (r.building.className === focusBuilding) scrollToFocus();
               }}
             >
               <BuildingRoomsCard rows={r} onPress={() => onBuildingPress(r.building)} />
@@ -234,8 +249,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: metrics.pageGutter, paddingTop: 37, paddingBottom: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'flex-end' },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
-  // 뒤로 버튼은 시안에 없는 기능 진입점. 제목 줄 높이 22 를 넘지 않게 두고 눌리는 영역만 hitSlop 으로 넓힌다.
-  back: { width: 32, height: 22, justifyContent: 'center' },
+  back: { alignItems: 'flex-start' },
   legend: { flexDirection: 'row', alignItems: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', marginRight: 20 },
   loading: { padding: spacing.xl, alignItems: 'center' },

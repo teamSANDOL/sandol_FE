@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
 import { HText, HandolIconLabel, Icon, LoadingIndicator, ErrorRetryView, type IconName } from '@/design-system';
-import { useQueryClient } from '@tanstack/react-query';
 import { buildRestaurantMenus, cardsFor, MEAL_LABEL, type MealType, type Restaurant } from '../model';
 import { useMeals } from '../hooks';
 import { ChevronDownIcon } from './MealIcons';
@@ -16,7 +15,6 @@ const MEAL_ICON: Record<MealType, IconName> = {
 /** 끼니 헤더 + 식당 카드들. 식사 목록(날짜별)을 여기서 불러온다. */
 export function MealCards({ restaurants, mealType, day }: { restaurants: Restaurant[]; mealType: MealType; day: string }) {
   const meals = useMeals(day);
-  const client = useQueryClient();
   if (meals.isPending) {
     return (
       <View style={styles.loading}>
@@ -26,12 +24,13 @@ export function MealCards({ restaurants, mealType, day }: { restaurants: Restaur
   }
   if (meals.isError) {
     return (
-      <ErrorRetryView title="식단 정보를 불러올 수 없습니다." onRetry={() => void client.invalidateQueries({ queryKey: ['school_meal', 'meals', day] })} />
+      <ErrorRetryView title="식단 정보를 불러올 수 없습니다." onRetry={() => void meals.refetch()} />
     );
   }
   const cards = cardsFor(buildRestaurantMenus(restaurants, meals.data), mealType);
   return (
-    <View>
+    // 다른 날짜를 받는 동안엔 이전 날 카드를 흐리게 둔다(빈 강의실 카드와 같은 방식)
+    <View style={meals.isPlaceholderData && styles.stale}>
       <View style={styles.header}>
         <View style={styles.titleWrap}>
           <HandolIconLabel
@@ -80,6 +79,7 @@ export function MealCards({ restaurants, mealType, day }: { restaurants: Restaur
 
 const styles = StyleSheet.create({
   loading: { paddingVertical: 40, alignItems: 'center' },
+  stale: { opacity: 0.5 },
   header: { flexDirection: 'row', alignItems: 'center', marginBottom: 13 },
   titleWrap: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   bullet: { width: 23, alignItems: 'center' },

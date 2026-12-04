@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppTopBar, GradientScrollView, HandolCard, HPressable, HText, colors, metrics, radius, spacing, typography } from '@/design-system';
+import { useGoBack } from '@/core/hooks/useGoBack';
 import { WithdrawActions } from '../components/WithdrawActions';
 
 export const WITHDRAW_REASONS = [
@@ -21,10 +22,12 @@ export default function WithdrawReasonScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const insets = useSafeAreaInsets();
+  // '계속 사용하기' 도 뒤로와 같은 규칙: 쌓인 화면이 없으면 마이페이지로
+  const goBack = useGoBack('/user');
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppTopBar title="회원탈퇴" titleNode={<HText variant="title">회원탈퇴</HText>} onBack={() => router.back()} showUser={false} horizontalPadding={metrics.pageGutter - 10} />
+      <AppTopBar title="회원탈퇴" titleNode={<HText variant="title">회원탈퇴</HText>} backFallback="/user" showUser={false} />
       <GradientScrollView
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
@@ -45,8 +48,8 @@ export default function WithdrawReasonScreen() {
         <View style={{ height: 11 }} />
         <WithdrawActions
           confirmLabel="다음 단계로"
-          onContinue={() => router.back()}
-          onConfirm={selected === null ? undefined : () => router.push('/user/withdraw/confirm')}
+          onContinue={goBack}
+          onConfirm={selected === null ? undefined : () => router.push('/user/withdraw/confirm', { dangerouslySingular: true })}
         />
       </GradientScrollView>
     </View>
@@ -58,7 +61,7 @@ function ReasonOption({ label, selected, onPress, children }: { label: string; s
   return (
     <View>
       <View style={styles.clip}>
-        <HPressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={onPress} style={styles.option}>
+        <HPressable accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={styles.option}>
           <View style={[styles.radio, { borderColor: selected ? colors.primary : colors.border }]}>
             {selected && <View style={styles.dot} />}
           </View>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Animated, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HPressable, HText, HandolCard, colors, radius, spacing, typography } from '@/design-system';
+import { HPressable, HText, HandolCard, HandolSearchField, colors, spacing } from '@/design-system';
 import { MaterialIcon, type MaterialIconName } from '@/features/empty_class/components/MaterialIcon';
 import type { SearchResult } from '../search';
 import { MapColors } from '../theme';
@@ -13,11 +13,24 @@ export function Grip() {
 }
 
 /** 지도 왼쪽 원형 버튼 (46x46, 2451:1122 Frame 2147235235/6) */
-export function RoundButton({ label, icon, iconSize = 22, onPress }: { label: string; icon: MaterialIconName; iconSize?: number; onPress: () => void }) {
+export function RoundButton({
+  label,
+  icon,
+  iconSize = 22,
+  busy = false,
+  onPress,
+}: {
+  label: string;
+  icon: MaterialIconName;
+  iconSize?: number;
+  /** 기다리는 중이면 아이콘 자리에 스피너 */
+  busy?: boolean;
+  onPress: () => void;
+}) {
   return (
     <View style={styles.round}>
-      <HPressable accessibilityRole="button" accessibilityLabel={label} borderless onPress={onPress} style={styles.roundInner}>
-        <MaterialIcon name={icon} size={iconSize} color={colors.text} />
+      <HPressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy }} borderless onPress={onPress} style={styles.roundInner}>
+        {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <MaterialIcon name={icon} size={iconSize} color={colors.text} />}
       </HPressable>
     </View>
   );
@@ -64,22 +77,7 @@ export function MapTopBar({ isTuk, results, search, onSearch, focused, onFocusCh
   const showResults = search.trim().length > 0 && focused;
   return (
     <View>
-      <View style={styles.searchBox}>
-        <View style={styles.searchIcon}>
-          <MaterialIcon name="search" size={24} color={colors.primary} />
-        </View>
-        <TextInput
-          value={search}
-          onChangeText={onSearch}
-          onFocus={() => onFocusChange(true)}
-          onBlur={() => onFocusChange(false)}
-          placeholder="장소를 검색하세요"
-          placeholderTextColor={colors.muted}
-          returnKeyType="search"
-          accessibilityLabel="장소 검색"
-          style={styles.input}
-        />
-      </View>
+      <HandolSearchField value={search} onChange={onSearch} onFocusChange={onFocusChange} placeholder="장소를 검색하세요" accessibilityLabel="장소 검색" />
       {showResults ? (
         <View style={{ marginTop: spacing.xs }}>
           <HandolCard>
@@ -116,10 +114,10 @@ export function MapTopBar({ isTuk, results, search, onSearch, focused, onFocusCh
           <View style={{ height: TAB_GAP }} />
           <View style={styles.tabs}>
             <View style={{ flex: 1 }}>
-              <MapButton label="교내시설" primary={!isTuk} onPress={() => onTab(false)} />
+              <MapButton label="교내시설" primary={!isTuk} selected={!isTuk} onPress={() => onTab(false)} />
             </View>
             <View style={{ flex: 1 }}>
-              <MapButton label="TUK 월드" primary={isTuk} onPress={() => onTab(true)} />
+              <MapButton label="TUK 월드" primary={isTuk} selected={isTuk} onPress={() => onTab(true)} />
             </View>
           </View>
         </>
@@ -135,6 +133,15 @@ export function RefreshingChip() {
       <ActivityIndicator size="small" color={colors.primary} style={styles.spinner} />
       <View style={{ width: spacing.sm }} />
       <HText variant="caption">빈 강의실 갱신 중</HText>
+    </HandolCard>
+  );
+}
+
+/** 빈 강의실을 못 불러왔을 때의 작은 표시. 누르면 다시 불러온다 (RefreshingChip 과 같은 모양) */
+export function LoadFailedChip({ onRetry }: { onRetry: () => void }) {
+  return (
+    <HandolCard padding={0} contentStyle={styles.chip} onPress={onRetry} accessibilityLabel="빈 강의실을 불러오지 못했어요. 다시 시도">
+      <HText variant="caption">빈 강의실을 불러오지 못했어요 · 다시 시도</HText>
     </HandolCard>
   );
 }
@@ -155,18 +162,6 @@ const styles = StyleSheet.create({
   roundInner: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   cover: { flex: 1, backgroundColor: MapColors.coverMain },
   coverDark: { flex: 1, alignItems: 'center', backgroundColor: MapColors.coverDark },
-  searchBox: {
-    height: 51,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: MapColors.line,
-    backgroundColor: colors.background,
-  },
-  // 돋보기 24 가 x11 (테두리 1 안쪽), 글 x46 (Figma 2:4994, 2:4997)
-  searchIcon: { width: 45, paddingLeft: 10 },
-  input: { ...typography.caption, flex: 1, height: 51, paddingVertical: 0, paddingLeft: 0, paddingRight: 12 },
   // dense ListTile + 부제 = 최소 높이 64
   result: { minHeight: 64, justifyContent: 'center', paddingHorizontal: spacing.md },
   tabs: { flexDirection: 'row', gap: 29 },

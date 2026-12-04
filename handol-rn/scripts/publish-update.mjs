@@ -30,6 +30,9 @@ const config = JSON.parse(run('npx expo config --json --type public'));
 const rv = typeof config.runtimeVersion === 'string' ? config.runtimeVersion
   : config.runtimeVersion?.policy === 'appVersion' ? config.version : null;
 if (!rv) throw new Error('runtimeVersion 정책이 appVersion 또는 문자열이어야 합니다');
+// OTA 순번은 src/core/otaUpdate.ts 의 OTA_REVISION 이 원본이다. 표기: <앱 버전>+ota.<순번>
+const otaRevision = Number(fs.readFileSync(path.join(ROOT, 'src/core/otaUpdate.ts'), 'utf8').match(/OTA_REVISION = (\d+)/)?.[1]);
+if (!otaRevision) throw new Error('src/core/otaUpdate.ts 의 OTA_REVISION 을 1 이상으로 올린 뒤 배포합니다');
 const runtimes = runtimeArg ? runtimeArg.slice('--runtime='.length).split(',').map((v) => v.trim()) : [rv];
 if (!runtimes.every((v) => /^[A-Za-z0-9._-]+$/.test(v))) throw new Error('--runtime 값이 잘못됐습니다');
 
@@ -58,7 +61,7 @@ for (const platform of platforms) for (const rv of runtimes) {
     runtimeVersion: rv,
     launchAsset: asset(meta.bundle.replaceAll('\\', '/'), 'hbc', 'application/javascript'),
     assets: meta.assets.map((a) => asset(a.path.replaceAll('\\', '/'), a.ext, TYPES[a.ext] ?? 'application/octet-stream')),
-    metadata: {},
+    metadata: { otaLabel: rv + '+ota.' + otaRevision },
     // 앱의 Constants.expoConfig(=src/core/env.ts 의 extra)가 이 값을 읽는다
     extra: { expoClient: config },
   });
@@ -71,5 +74,5 @@ for (const platform of platforms) for (const rv of runtimes) {
   const id = JSON.parse(manifest).id;
   const file = path.join(dir, String(createdAt.getTime()) + '-' + id + '.json');
   fs.writeFileSync(file, JSON.stringify({ manifest, signature: 'sig="' + sig + '", keyid="main"' }));
-  console.log(platform + ' runtime ' + rv + ' 업데이트 ' + id + ' → ' + path.relative(ROOT, file));
+  console.log(platform + ' ' + rv + '+ota.' + otaRevision + ' 업데이트 ' + id + ' → ' + path.relative(ROOT, file));
 }

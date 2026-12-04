@@ -1,6 +1,7 @@
-import type { ComponentRef, ReactNode, Ref } from 'react';
+import { useCallback, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useScrollToTop } from 'expo-router';
 import { colors, gradients } from '../tokens';
 
 type Props = ScrollViewProps & {
@@ -32,9 +33,20 @@ function BottomGlow() {
  * 옅은 보라 번짐이 있다 (Figma 화면 프레임의 Ellipse 12). 내용 안에 깔아 길이를 따른다.
  */
 export function GradientScrollView({ children, contentContainerStyle, onRefresh, isRefreshing = false, ref, ...rest }: Props) {
+  // 이미 보고 있는 탭을 다시 누르면 맨 위로 (useScrollToTop). 화면이 넘긴 ref 도 그대로 이어 준다
+  const innerRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useScrollToTop(innerRef);
+  const setRef = useCallback(
+    (node: ComponentRef<typeof ScrollView> | null) => {
+      innerRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
   return (
     <ScrollView
-      ref={ref}
+      ref={setRef}
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={[{ flexGrow: 1 }, contentContainerStyle]}
       refreshControl={

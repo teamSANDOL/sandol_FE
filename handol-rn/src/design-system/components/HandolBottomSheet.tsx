@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useHardwareBack } from '@/core/hooks/useHardwareBack';
 import { colors, radius } from '../tokens';
 
 type Props = {
@@ -20,10 +21,12 @@ const FALLBACK_HEIGHT = 600;
 /** 아래로 끌어 닫기 (Flutter BottomSheet: 속도 700 넘게 튕기거나 절반 아래로 내리면 닫힘) */
 const CLOSE_FLING_VELOCITY = 700;
 const CLOSE_PROGRESS = 0.5;
+/** 손을 뗀 뒤에는 손가락 속도를 이어받아 스프링으로 마무리한다. 넘치면 시트 아래가 들려 보이므로 튕김은 막는다 */
+const RELEASE_SPRING = { damping: 30, stiffness: 300, overshootClamping: true };
 /** 이만큼 아래로 움직여야 시트 끌기가 시작된다. 위로 먼저 움직이면 양보한다 */
 const DRAG_SLOP = 10;
 /**
- * 끌어 닫기는 시트 윗부분(손잡이 줄)에서만 받는다. 시트 전체에 걸면 안쪽 목록을 아래로 스크롤하거나
+ * 끌어 닫기는 시트 윗부분(손잡이 줄)에서만 받는다(제스처 hitSlop 으로 시작 영역만 제한 — 덮개 View 를 두면 그 아래 버튼이 눌리지 않는다). 시트 전체에 걸면 안쪽 목록을 아래로 스크롤하거나
  * 건물 순서를 끌어 옮길 때 시트가 대신 닫힌다(Flutter 는 안쪽 스크롤이 먼저 가져간다).
  */
 const DRAG_ZONE_H = 32;
@@ -94,16 +97,23 @@ function SheetLayer({ visible, onClose, children, backgroundColor = colors.backg
   const progress = useSharedValue(0);
   const height = useSharedValue(0);
   const dragStart = useSharedValue(1);
+  /** 끌다 놓아 닫을 때의 속도(progress/s). 닫힘 애니메이션이 이 속도를 이어받는다 */
+  const releaseVelocity = useSharedValue(0);
   const [isMounted, setIsMounted] = useState(visible);
 
   useEffect(() => {
     if (visible) setIsMounted(true);
-    progress.value = withTiming(visible ? 1 : 0, SHEET_TIMING, (finished) => {
+    const onEnd = (finished?: boolean) => {
+      'worklet';
       if (finished && !visible) runOnJS(setIsMounted)(false);
-    });
-  }, [visible, progress]);
+    };
+    const velocity = releaseVelocity.value;
+    releaseVelocity.value = 0;
+    progress.value = !visible && velocity !== 0 ? withSpring(0, { ...RELEASE_SPRING, velocity }, onEnd) : withTiming(visible ? 1 : 0, SHEET_TIMING, onEnd);
+  }, [visible, progress, releaseVelocity]);
 
   const drag = usePanGesture({
+    hitSlop: { top: 0, height: DRAG_ZONE_H },
     activeOffsetY: DRAG_SLOP,
     failOffsetY: -DRAG_SLOP,
     onActivate: () => {
@@ -118,8 +128,13 @@ function SheetLayer({ visible, onClose, children, backgroundColor = colors.backg
     },
     onDeactivate: (e) => {
       'worklet';
-      if (e.velocityY > CLOSE_FLING_VELOCITY || progress.value < CLOSE_PROGRESS) runOnJS(onClose)();
-      else progress.value = withTiming(1, SHEET_TIMING);
+      const velocity = -e.velocityY / (height.value || FALLBACK_HEIGHT);
+      // 위로 세게 튕기면 절반 아래여도 다시 올린다
+      const shouldClose = e.velocityY > CLOSE_FLING_VELOCITY || (progress.value < CLOSE_PROGRESS && e.velocityY > -CLOSE_FLING_VELOCITY);
+      if (shouldClose) {
+        releaseVelocity.value = Math.min(velocity, -0.001); // 0 이면 고정 시간 닫힘으로 간주되므로 아주 작은 아래 속도라도 남긴다
+        runOnJS(onClose)();
+      } else progress.value = withSpring(1, { ...RELEASE_SPRING, velocity });
     },
   });
 
@@ -128,14 +143,10 @@ function SheetLayer({ visible, onClose, children, backgroundColor = colors.backg
     transform: [{ translateY: (1 - progress.value) * (height.value || FALLBACK_HEIGHT) }],
   }));
 
-  useEffect(() => {
-    if (!visible) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => sub.remove();
-  }, [visible, onClose]);
+  useHardwareBack(() => {
+    onClose();
+    return true;
+  }, visible);
 
   if (!isMounted) return null;
   return (
@@ -143,16 +154,15 @@ function SheetLayer({ visible, onClose, children, backgroundColor = colors.backg
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: SCRIM }, scrimStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="닫기" />
       </Animated.View>
-      <Animated.View
-        onLayout={(e) => (height.value = e.nativeEvent.layout.height)}
-        style={[styles.sheet, { backgroundColor }, sheetStyle]}
-        accessibilityViewIsModal
-      >
-        {children}
-        <GestureDetector gesture={drag}>
-          <View style={styles.dragZone} />
-        </GestureDetector>
-      </Animated.View>
+      <GestureDetector gesture={drag}>
+        <Animated.View
+          onLayout={(e) => (height.value = e.nativeEvent.layout.height)}
+          style={[styles.sheet, { backgroundColor }, sheetStyle]}
+          accessibilityViewIsModal
+        >
+          {children}
+        </Animated.View>
+      </GestureDetector>
     </View>
   );
 }
@@ -168,5 +178,4 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.md,
     overflow: 'hidden',
   },
-  dragZone: { position: 'absolute', top: 0, left: 0, right: 0, height: DRAG_ZONE_H },
 });

@@ -31,7 +31,7 @@ function segmentStatus(e: ShuttleEntry): NextShuttle {
 
 /** 현재 시각(nowMinutes) 기준 다음 셔틀. 순수 함수 */
 export function calculateNextShuttle(timetable: ShuttleTimetable | null, nowMinutes: number): NextShuttle {
-  if (!timetable) return { status: 'notOperating', statusLabel: '운행 안함', subText: '오늘은 운행하지 않아요' };
+  if (!timetable) return { status: 'notOperating', statusLabel: '운행 안함' };
   const entries = timetable.entries;
 
   // 1) 구간(수시운행 · 도착버스 탑승) 안이면 우선
@@ -52,7 +52,7 @@ export function calculateNextShuttle(timetable: ShuttleTimetable | null, nowMinu
   }
 
   // 3) 남은 항목 없음 → 막차 종료
-  return { status: 'closed', statusLabel: '운행 종료', subText: '오늘 운행이 종료되었어요' };
+  return { status: 'closed', statusLabel: '운행 종료' };
 }
 
 /** 아직 끝나지 않은 시간표 항목 최대 count 개 (진행 중 구간 포함) */

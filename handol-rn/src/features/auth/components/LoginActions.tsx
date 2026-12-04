@@ -1,6 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { colors, HText, HPressable, images, radius, spacing } from '@/design-system';
+import { colors, HandolTextButton, HText, HPressable, images, radius, spacing } from '@/design-system';
+
+/** Material TextButton 은 터치 영역을 최소 48dp 로 채운다(MaterialTapTargetSize.padded) */
+const TEXT_BUTTON_MIN_HEIGHT = 48;
 
 type SocialProps = { source: number; label: string; onPress?: () => void };
 
@@ -28,15 +31,19 @@ export function SocialRow({ isBusy, onKakao, onGoogle, onApple }: { isBusy: bool
 
 /** 글자만 있는 보조 버튼 (_TextAction) */
 export function TextAction({ label, onPress }: { label: string; onPress?: () => void }) {
+  // 시안 2:3888: 굵은 14, main 80%
   return (
-    <View style={styles.textActionClip}>
-      <HPressable accessibilityRole="button" disabled={!onPress} onPress={onPress} style={styles.textAction}>
-        {/* 시안 2:3888: 굵은 14, main 80% */}
-        <HText variant="caption" weight="bold" style={{ textAlign: 'center', color: colors.link }}>
-          {label}
-        </HText>
-      </HPressable>
-    </View>
+    <HandolTextButton
+      label={label}
+      onPress={onPress}
+      color={colors.link}
+      weight="bold"
+      trailing={null}
+      minHeight={TEXT_BUTTON_MIN_HEIGHT}
+      clipStyle={styles.textActionStretch}
+      style={styles.textAction}
+      textStyle={styles.centerText}
+    />
   );
 }
 
@@ -61,8 +68,9 @@ const styles = StyleSheet.create({
   socialClip: { borderRadius: radius.md, overflow: 'hidden' },
   socialImage: { width: 46, height: 47 },
   textActionClip: { borderRadius: radius.md, overflow: 'hidden', alignSelf: 'stretch' },
-  // Material TextButton 은 터치 영역을 최소 48dp 로 채운다(MaterialTapTargetSize.padded)
-  textAction: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center' },
-  signUp: { minHeight: 48, paddingVertical: 12, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  textActionStretch: { alignSelf: 'stretch' },
+  textAction: { paddingHorizontal: 12, paddingVertical: spacing.sm },
+  centerText: { textAlign: 'center' },
+  signUp: { minHeight: TEXT_BUTTON_MIN_HEIGHT, paddingVertical: 12, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   link: { color: colors.link, textDecorationLine: 'underline' },
 });

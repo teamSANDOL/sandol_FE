@@ -16,15 +16,13 @@
 
 - 셔틀: 앱을 켜면 캐시를 먼저 올리고 서버 응답으로 바꾼다. 서버가 실패했거나
   쓸 수 있는 노선이 없으면(빈 응답 포함) 캐시를 덮어쓰지 않는다. 캐시는
-  `FlutterSecureStorage` 키 `bus.shuttle_timetable`에 응답 원문을 저장한다.
-  코드: `lib/features/bus/presentation/provider/next_shuttle_provider.dart`
-  (`ShuttleScheduleSource`), 변환: `lib/features/bus/data/data_source/remote_shuttle_schedule.dart`.
-- 이미지: `lib/shared/widget/remote_image.dart`(`RemoteImage`). 받는 동안과
-  실패 시에는 자리표시나 에셋을 보여 준다. 현재 디스크 캐시는 없고(메모리 캐시만)
-  서버가 실제로 사진을 주기 시작하면 `cached_network_image`를 붙인다.
-- 상대 경로 규칙: `lib/core/utils/remote_url.dart`(`resolveRemoteUrl`). 응답을 준
-  서버 주소를 알면 그 기준으로, 모르면 그 서비스의 기본 주소(`https://sandori.kr`)
-  기준으로 푼다. 절대 주소는 그대로 쓴다.
+  AsyncStorage 키 `bus.shuttle_timetable` 에 응답 원문을 저장한다.
+  코드: `features/bus/remoteSource.ts`, 변환: `features/bus/remoteSchedule.ts`.
+- 이미지: `design-system/components/RemoteImage.tsx`(expo-image, 디스크 캐시). 받는 동안과
+  실패 시에는 자리표시나 에셋을 보여 준다.
+- 상대 경로: 응답을 준 서비스 주소(`https://sandori.kr`) 기준으로 푼다(`core/api/client.ts` `resolveUrl`). 절대 주소는 그대로 쓴다.
+
+경로는 모두 `handol-rn/src/` 기준이다.
 
 ## 전수 조사
 
@@ -33,25 +31,19 @@
 
 | 항목 | 위치 | 서버 API | 변경 빈도 | 방침 |
 |---|---|---|---|---|
-| 셔틀 시간표 | `lib/features/bus/data/data_source/shuttle_schedule_data.dart:14` | 있음 `GET /static-info/bus/timetable` | 학기·방학마다 | **전환** (노선별, 아래 「셔틀」 참고) |
-| 셔틀 도착버스 승차 안내 문구 | `shuttle_schedule_data.dart:19` | 없음(trip `boarding_place`로 줄 수 있음) | 드묾 | **준비**: 비고에 `도착버스` + `boarding_place`가 오면 사용 |
-| 공휴일 목록 | `lib/features/bus/data/data_source/korean_public_holidays.dart:14` | 없음 | 매년(+임시공휴일) | 유지. 서버 `day_type`은 trip 분류일 뿐 오늘이 공휴일인지 알려 주지 않는다 |
-| 셔틀 정류장 좌표(가까운 출발지 선택) | `lib/features/bus/domain/usecase/nearest_shuttle_origin.dart:11` | 없음 | 거의 없음 | 유지 |
-| 셔틀 정류장 표기(`한국공학대 정문` 등) | `lib/features/bus/component/bus_time_card.dart:35` | 서버는 `본교`·`정왕역`·`제2캠퍼스`만 씀 | 거의 없음 | 유지(앱 표기, 서버 이름과 매핑) |
-| 학식 식당 사진 | `lib/features/school_meal/presentation/model/restaurant_menu.dart:144` | 없음 | 식당 추가·교체 시 | **준비**: 식당 `image_url` |
-| 학식 메뉴(끼니) 사진 | (없음, 새 기능) | 없음 | 매 끼니 | **준비**: 끼니 `image_url`이 오면 식당 사진보다 먼저 |
-| 학식 식당 위치 대체 표기 | `restaurant_menu.dart:135` | 있음 `location.building`(일부 식당 누락) | 드묾 | 유지(서버 값 우선, 없을 때만 대체) |
-| 빈 강의실 건물 좌표·아이콘 | `lib/features/empty_class/data/building_locations.dart:15` | 없음 | 거의 없음 | 유지 |
-| 빈 강의실 혼잡도 아이콘 | `lib/features/empty_class/data/repository/empty_class_repository_impl.dart:93` | 해당 없음(UI) | 없음 | 유지 |
-| 맵 교내시설 바로가기(식당·카페·프린트 등) | `lib/features/map/component/map_common.dart:25` | 없음(위치·운영 API 없음, 누르면 '준비중') | 시설 API 생길 때 | 유지. 시설 API가 생기면 별도 작업 |
-| 맵 기본 중심 좌표 | `lib/features/map/screen/map_screen.dart:73` | 해당 없음 | 없음 | 유지 |
-| TUK 월드 업체·사진 | `lib/features/map/data/tuk_place.dart` | 있음 `GET /static-info/tuk-world/restaurants` | 수시 | 이미 서버. 상대 경로 규칙을 공용화 |
-| 셔틀 공지 이미지(iBook) | `lib/features/notice/presentation/widget/shuttle_card.dart:51` | 있음(서버 URL) | 학기마다 | 이미 서버 |
-| 홈 고정 부서 | `lib/features/organization/presentation/provider/organization_provider.dart:54` | 조직도는 있음, 고정 목록은 없음 | 드묾 | 유지(이름이 트리에 없으면 조용히 빠짐) |
-| 홈 배너(광고·기능 소개) | `lib/features/home/data/home_banners.dart` | 없음 | 행사마다 | **준비**: 모델·링크 규칙을 BFF 응답에 맞춤. 요청서 [BFF_APP_CONTENT.md](BFF_APP_CONTENT.md) |
-| 스플래시 영상·포스터 | `lib/core/design_system/handol_assets.dart:12` | 없음 | 드묾(브랜드 교체) | 유지(내장 = 대체). BFF가 생기면 다음 실행부터 적용하는 패시브 업데이트([BFF_APP_CONTENT.md](BFF_APP_CONTENT.md) 5장) |
-| 정책 URL(처리방침·계정 삭제) | `lib/core/constants/api_constants.dart:27` | 웹 페이지(주소 고정) | 거의 없음 | 유지. Play 콘솔 등록 주소와 같아야 한다 |
-| 로그인 버튼·아이콘·로고 등 디자인 에셋 | `lib/core/design_system/handol_assets.dart` | 해당 없음 | 디자인 개편 시 | 유지(앱 업데이트로 배포) |
+| 셔틀 시간표 | `features/bus/scheduleData.ts` | 있음 `GET /static-info/bus/timetable` | 학기·방학마다 | **전환** (노선별, 아래 「셔틀」 참고) |
+| 셔틀 도착버스 승차 안내 문구 | `features/bus/scheduleData.ts` | 없음(trip `boarding_place`로 줄 수 있음) | 드묾 | **준비**: 비고에 `도착버스` + `boarding_place`가 오면 사용 |
+| 공휴일 목록 | `features/bus/holidays.ts` | 없음 | 매년(+임시공휴일) | 유지. 서버 `day_type`은 trip 분류일 뿐 오늘이 공휴일인지 알려 주지 않는다 |
+| 셔틀 정류장 좌표·표기 | `features/bus/` | 서버는 `본교`·`정왕역`·`제2캠퍼스`만 씀 | 거의 없음 | 유지(앱 표기, 서버 이름과 매핑) |
+| 학식 식당 사진 | `features/school_meal/components/RestaurantCard.tsx` | 없음 | 식당 추가·교체 시 | **준비**: 식당 `image_url` |
+| 학식 메뉴(끼니) 사진 | `features/school_meal/model.ts` | 없음 | 매 끼니 | **준비**: 끼니 `image_url`이 오면 식당 사진보다 먼저 |
+| 빈 강의실 건물 좌표·아이콘 | `features/empty_class/buildingLocations.ts` | 없음 | 거의 없음 | 유지 |
+| 맵 교내시설 바로가기 | `features/map/facilities.ts` | 없음 | 시설 API 생길 때 | 유지. 시설 API가 생기면 별도 작업 |
+| TUK 월드 업체·사진 | `features/map/tukWorld.ts` | 있음 `GET /static-info/tuk-world/restaurants` | 수시 | 이미 서버 |
+| 홈 고정 부서 | `features/organization/model.ts` | 조직도는 있음, 고정 목록은 없음 | 드묾 | 유지(이름이 트리에 없으면 조용히 빠짐) |
+| 홈 배너(광고·기능 소개) | `features/home/` | BFF [BFF_APP_CONTENT.md](BFF_APP_CONTENT.md) | 행사마다 | **전환**: BFF 우선, 내장 = 대체 |
+| 스플래시 영상·로고·아이콘 | `design-system/assets.ts` | 없음 | 드묾 | 유지. 바꾸려면 OTA 업데이트 |
+| 정책 URL | `core/env.ts` | 웹 페이지(주소 고정) | 거의 없음 | 유지. Play 콘솔 등록 주소와 같아야 한다 |
 
 ## 셔틀
 
@@ -67,8 +59,8 @@
 - 노선 단위 채택: 한 노선의 두 방향이 모두 응답에 있어야 그 노선을 서버 데이터로
   쓴다. 한 방향만 오면 파싱 누락으로 보고 그 노선은 내장 시간표를 쓴다.
 - 방향 단위 보호: 내장 시간표에 있는 구간 종류(수시운행·도착버스 탑승)를 서버
-  시간표가 하나라도 빠뜨리면 그 방향(그 요일)은 내장 시간표를 쓴다
-  (`shuttleTimetableProvider`). 서버가 구간을 주기 시작하면 코드 수정 없이 풀린다.
+  시간표가 하나라도 빠뜨리면 그 방향(그 요일)은 내장 시간표를 쓴다.
+  서버가 구간을 주기 시작하면 코드 수정 없이 풀린다.
 - 오늘의 요일 구분(평일·토요일·일요일/공휴일)은 앱 공휴일 목록으로 정한다.
 - 운행 기간(`valid_from`~`valid_to`) 필터와 중복 제거는 서버가 한다. 앱은 다시
   하지 않는다(오프라인이 학기 경계를 넘기면 지난 캐시가 남을 수 있다).
@@ -125,7 +117,7 @@
 ## 남은 하드코딩
 
 - 내장 셔틀 시간표·공휴일 목록: 서버·캐시가 모두 없을 때의 대체로 남는다. 학기·
-  연도마다 갱신해야 한다(`shuttle_day_type_test`가 공휴일 목록 만료를 미리 알린다).
+  연도마다 갱신해야 한다(`bus/__tests__/scheduleData.test.ts`가 공휴일 목록 만료를 미리 알린다).
 - 식당 이름 → 사진·위치 대체 표: 서버 필드가 채워지면 지워도 된다.
-- 건물 좌표, 정류장 좌표, 교내시설 목록, 홈 배너, 고정 부서, 스플래시, 정책 URL:
+- 건물 좌표, 정류장 좌표, 교내시설 목록, 고정 부서, 스플래시, 정책 URL:
   위 표의 「유지」 항목.

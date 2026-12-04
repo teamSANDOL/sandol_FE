@@ -3,8 +3,8 @@ import { parsePolicyHtml } from '../policyParser';
 const html = `<!doctype html><html><head><style>.a{}</style><script>var x="<p>no</p>"</script></head><body>
 <main><header><h1>이용약관</h1><p>한돌이 &amp; 약관</p></header>
 <section><h2>제1조(목적)</h2><p>본 약관은 목적을 정한다.</p>
-<div class="flex gap-3"><span>1.</span><div><p>첫째 항목</p><p>둘째 단락</p>
-<div class="flex gap-3"><span>가.</span><div><p>하위 항목</p></div></div></div></div>
+<ol class="lst"><li><span class="mk">1.</span><div class="bd"><p>첫째 항목</p><p>둘째 단락</p>
+<ol class="lst"><li><span class="mk">가.</span><div class="bd"><p>하위 항목</p></div></li></ol></div></li></ol>
 </section>
 <section><h2>제2조</h2><p><!-- -->정의<br/>끝</p></section>
 </main><p>main 밖</p></body></html>`;

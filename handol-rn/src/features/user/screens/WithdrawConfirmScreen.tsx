@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  BlockingOverlay,
+  ConfirmDialog,
   AppTopBar,
   GradientScrollView,
   HandolCard,
@@ -17,16 +19,16 @@ import {
   TOAST_LONG_MS,
 } from '@/design-system';
 import { useAuth } from '@/core/auth/AuthProvider';
+import { AuthCancelledError } from '@/core/auth/authRepository';
 import { useResetTo } from '@/features/auth/navigation';
-import { BlockingOverlay, ConfirmDialog } from '../components/ConfirmDialog';
 import { WithdrawActions } from '../components/WithdrawActions';
 import { userTheme } from '../theme';
 
 const BRAND = '한돌이';
 const NOTICE_ITEMS: { text: string; red: boolean }[] = [
-  { text: '회원탈퇴 시 한돌이의 모든 서비스 이용 내역 및 개인 계정 정보가 즉시 파기되며, 어떠한 경우에도 영구적으로 복구할 수 없습니다.', red: false },
-  { text: '무분별한 탈퇴 및 재가입 방지를 위해 탈퇴 후 30일 동안 동일한 계정 정보로 다시 가입할 수 없습니다.', red: true },
-  { text: '단, 관련 법령에 따라 보존할 의무가 있는 결제 및 주요 서비스 이용 기록은 정해진 기간 동안 안전하게 보관된 후 파기됩니다.', red: false },
+  { text: '회원탈퇴 시 한돌이 계정과 개인정보는 삭제되며, 삭제된 정보는 복구할 수 없습니다.', red: false },
+  { text: '카카오·Apple 로그인 연결과 앱 알림 등록 정보 등 연동된 서비스의 정보는 자동으로 삭제되며, 최대 7일이 걸릴 수 있습니다. 자동 삭제가 실패하면 관리자가 직접 처리하며 완료까지 최대 30일이 걸릴 수 있고, 처리 결과를 이메일로 안내드릴 수 있습니다.', red: true },
+  { text: '단, 관련 법령에 따라 보존해야 하는 정보는 정해진 기간 동안 안전하게 보관한 뒤 파기합니다.', red: false },
 ];
 
 /**
@@ -39,24 +41,32 @@ export default function WithdrawConfirmScreen() {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [guide, setGuide] = useState(false);
   const resetTo = useResetTo();
+  /** 상태 갱신(busy)이 그려지기 전의 연타까지 막는다: 계정 삭제 요청은 한 번만 */
+  const inFlight = useRef(false);
 
   const handleDelete = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       await deleteAccount();
       showToast('회원 탈퇴가 완료되었습니다', TOAST_LONG_MS);
       resetTo('login');
-    } catch {
-      setFailed(true);
+    } catch (e) {
+      // 재로그인 화면에서 닫으면 탈퇴된 줄 알기 쉬워 알려 준다.
+      if (e instanceof AuthCancelledError) showToast('탈퇴가 완료되지 않았습니다', TOAST_LONG_MS);
+      else setFailed(true);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppTopBar title="회원탈퇴" titleNode={<HText variant="title">회원탈퇴</HText>} onBack={() => router.back()} showUser={false} horizontalPadding={metrics.pageGutter - 10} />
+      <AppTopBar title="회원탈퇴" titleNode={<HText variant="title">회원탈퇴</HText>} backFallback="/user" showUser={false} />
       <GradientScrollView contentContainerStyle={{ paddingTop: 53, paddingBottom: spacing.xl + insets.bottom }}>
         <View style={{ paddingHorizontal: metrics.pageGutter }}>
           <FarewellCard />
@@ -73,9 +83,21 @@ export default function WithdrawConfirmScreen() {
           <HandolCheckbox isDense label="위 내용을 숙지하였으며 탈퇴에 동의합니다." isChecked={agreed} onChange={setAgreed} />
           <View style={{ height: 5 }} />
           {/* 두 단계 모두 '계속 사용하기'는 마이페이지로 돌아간다. */}
-          <WithdrawActions confirmLabel="회원 탈퇴하기" onContinue={() => router.dismissTo('/user')} onConfirm={agreed ? () => void handleDelete() : undefined} />
+          <WithdrawActions confirmLabel="회원 탈퇴하기" onContinue={() => router.dismissTo('/user')} onConfirm={agreed ? () => setGuide(true) : undefined} />
         </View>
       </GradientScrollView>
+      <ConfirmDialog
+        visible={guide}
+        icon="error"
+        title="아직 탈퇴되지 않았어요"
+        message={'본인 확인을 위해 로그인 화면이 다시 열립니다.\n로그인한 뒤 계정 삭제를 눌러야 탈퇴가 끝나요.\n삭제한 뒤에는 열린 창을 닫아 주세요.'}
+        confirmLabel="계속"
+        onConfirm={() => {
+          setGuide(false);
+          void handleDelete();
+        }}
+        onCancel={() => setGuide(false)}
+      />
       <ConfirmDialog
         visible={failed}
         icon="error"

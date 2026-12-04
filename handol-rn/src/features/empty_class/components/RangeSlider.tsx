@@ -25,6 +25,8 @@ interface Props {
   onChange: (v: RangeValue) => void;
   /** 손을 뗄 때 */
   onChangeEnd: (v: RangeValue) => void;
+  /** 스크린리더가 읽을 현재 구간 (예: '13시부터 15시까지') */
+  valueText?: (v: RangeValue) => string;
 }
 
 /** x 좌표 → 가장 가까운 칸 */
@@ -39,7 +41,7 @@ export function indexAt(x: number, width: number, count: number): number {
  * 이산 두 손잡이 슬라이더 (Flutter RangeSlider + divisions). 트랙을 누르면 가까운 손잡이가 그 칸으로 옮겨 확정되고,
  * 가로로 끌면 손잡이를 움직인다. 칸이 바뀔 때마다 선택 햅틱. 두 손잡이가 겹치는 이동은 받지 않는다.
  */
-export function RangeSlider({ count, value, onChange, onChangeEnd }: Props) {
+export function RangeSlider({ count, value, onChange, onChangeEnd, valueText }: Props) {
   const [width, setWidth] = useState(0);
   /** 잡고 있는 손잡이 (뒤에 원을 그린다) */
   const [held, setHeld] = useState<'start' | 'end' | null>(null);
@@ -96,6 +98,24 @@ export function RangeSlider({ count, value, onChange, onChangeEnd }: Props) {
     return Gesture.Race(pan, tap);
   }, []);
 
+  /** 스크린리더 조작: 올리기·내리기는 구간 전체를 한 칸 옮기고, 동작 메뉴로 손잡이 하나씩 옮긴다 */
+  const nudge = (start: number, end: number) => {
+    if (start < 0 || end > count - 1 || end - start < 1) return;
+    const next = { start, end };
+    hapticSelection();
+    onChange(next);
+    onChangeEnd(next);
+  };
+  const onAccessibilityAction = ({ nativeEvent: { actionName } }: { nativeEvent: { actionName: string } }) => {
+    const { start, end } = value;
+    if (actionName === 'increment') nudge(start + 1, end + 1);
+    else if (actionName === 'decrement') nudge(start - 1, end - 1);
+    else if (actionName === 'startLater') nudge(start + 1, end);
+    else if (actionName === 'startEarlier') nudge(start - 1, end);
+    else if (actionName === 'endLater') nudge(start, end + 1);
+    else if (actionName === 'endEarlier') nudge(start, end - 1);
+  };
+
   const span = Math.max(width - THUMB_RADIUS * 2, 0);
   const xOf = (i: number): number => THUMB_RADIUS + (count > 1 ? (i / (count - 1)) * span : 0);
   const heldX = held ? xOf(held === 'start' ? value.start : value.end) : 0;
@@ -105,11 +125,15 @@ export function RangeSlider({ count, value, onChange, onChangeEnd }: Props) {
       <View
         style={styles.root}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        accessible
         accessibilityRole="adjustable"
         accessibilityLabel="조회 시간 구간"
+        accessibilityValue={valueText ? { text: valueText(value) } : { min: 0, max: count - 1, now: value.start }}
+        accessibilityActions={A11Y_ACTIONS}
+        onAccessibilityAction={onAccessibilityAction}
       >
         <View pointerEvents="none" style={styles.fill}>
-          <View style={[styles.track, { left: THUMB_RADIUS, right: THUMB_RADIUS }]} />
+          <View style={styles.track} />
           <View style={[styles.active, { left: xOf(value.start), width: xOf(value.end) - xOf(value.start) }]} />
           {held ? <View style={[styles.overlay, { left: heldX - OVERLAY_RADIUS }]} /> : null}
           <View style={[styles.thumb, { left: xOf(value.start) - THUMB_RADIUS }]} />
@@ -120,10 +144,19 @@ export function RangeSlider({ count, value, onChange, onChangeEnd }: Props) {
   );
 }
 
+const A11Y_ACTIONS = [
+  { name: 'increment', label: '구간을 뒤로' },
+  { name: 'decrement', label: '구간을 앞으로' },
+  { name: 'startLater', label: '시작 시간 늦추기' },
+  { name: 'startEarlier', label: '시작 시간 당기기' },
+  { name: 'endLater', label: '끝 시간 늦추기' },
+  { name: 'endEarlier', label: '끝 시간 당기기' },
+];
+
 const styles = StyleSheet.create({
   root: { height: THUMB_RADIUS * 2 },
   fill: { flex: 1, justifyContent: 'center' },
-  track: { position: 'absolute', height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, backgroundColor: colors.track },
+  track: { position: 'absolute', left: 0, right: 0, height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, backgroundColor: colors.track },
   active: { position: 'absolute', height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, backgroundColor: colors.primary },
   overlay: { position: 'absolute', width: OVERLAY_RADIUS * 2, height: OVERLAY_RADIUS * 2, borderRadius: OVERLAY_RADIUS, backgroundColor: emptyClassTheme.thumbOverlay },
   thumb: {

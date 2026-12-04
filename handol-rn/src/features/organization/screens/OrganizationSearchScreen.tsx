@@ -1,8 +1,11 @@
 import { FlatList, StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { AppTopBar, ErrorRetryView, HText, LoadingIndicator, MaterialIcon, colors, legacyColors } from '@/design-system';
 import { OrganizationSearchResultCard } from '../components/OrganizationSearchResultCard';
 import { useOrganizationSearch } from '../hooks';
+
+/** 이 화면 바는 AppTopBar 의 예전 기본 여백 8 을 그대로 쓴다 */
+const RESULT_BAR_PADDING = 8;
 
 /** 조직도 검색 결과 (/home/organization/search?query=) */
 export default function OrganizationSearchScreen() {
@@ -19,9 +22,9 @@ export default function OrganizationSearchScreen() {
             {`"${query}" 검색 결과`}
           </HText>
         }
-        onBack={() => router.back()}
         showUser={false}
         backgroundColor={colors.white}
+        horizontalPadding={RESULT_BAR_PADDING}
         style={styles.bar}
       />
       {search.isPending ? (

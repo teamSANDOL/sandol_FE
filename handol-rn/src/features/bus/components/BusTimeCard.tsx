@@ -10,9 +10,9 @@ import {
   metrics,
   spacing,
 } from '@/design-system';
-import { useShuttleBoard, useShuttleDirection } from '../hooks';
 import { DIRECTIONS, isSegment, reversedDirection, type StopId } from '../model';
-import { refreshShuttleClock } from '../store';
+import { hapticSelection } from '@/core/haptics';
+import { useRefreshShuttle, useShuttleBoard, useShuttleDirection } from '../hooks';
 import { Countdown } from './Countdown';
 import { DepartureRow } from './DepartureRow';
 
@@ -25,6 +25,7 @@ const SHORT_NAME: Record<StopId, string> = { main_campus: '학교', jeongwang: '
  */
 export function BusTimeCard({ onPress }: { onPress?: () => void }) {
   const [direction, select] = useShuttleDirection();
+  const refreshShuttle = useRefreshShuttle();
   const { next, upcoming, stops, nowMinutes } = useShuttleBoard(direction);
   const { origin, destination } = DIRECTIONS[direction];
   // 머리글이 이미 다음 출발을 말하므로 같은 정시편은 빼고 그다음 편부터 보인다
@@ -36,15 +37,20 @@ export function BusTimeCard({ onPress }: { onPress?: () => void }) {
         from={SHORT_NAME[origin]}
         to={SHORT_NAME[destination]}
         onSwap={() => select(reversedDirection(direction))}
-        onRefresh={refreshShuttleClock}
+        onRefresh={() => {
+          // 같은 분이면 화면이 그대로라 눌렸다는 반응을 따로 준다
+          hapticSelection();
+          void refreshShuttle();
+        }}
       />
       <View style={styles.body}>
         <Countdown next={next} nowMinutes={nowMinutes} />
         <View style={{ height: 24 }} />
         <HandolIconLabel icon={<Icon name="busStop" />} label={stops[origin]?.name ?? ''} variant="headline" weight="bold" gap={9} />
-        <View style={{ height: 29 }} />
+        {/* 남은 편이 없고 덧붙일 말도 없으면(운행 종료) 머리글만 둔다 */}
+        {(departures.length > 0 || next.subText) && <View style={{ height: 29 }} />}
         {departures.length === 0 ? (
-          <HText tone="muted">{next.subText ?? '운행 정보가 없어요'}</HText>
+          next.subText ? <HText tone="muted">{next.subText}</HText> : null
         ) : (
           <View style={{ gap: 12 }}>
             {departures.map((e) => (
@@ -54,7 +60,7 @@ export function BusTimeCard({ onPress }: { onPress?: () => void }) {
         )}
         <View style={{ height: 20 }} />
         <View style={{ alignItems: 'center' }}>
-          <HandolNote text="도착 시간은 교통 상황에 따라 달라질 수 있어요." />
+          <HandolNote text={'도착 시간은 교통 상황에 따라 달라질\u00A0수\u00A0있어요.'} />
         </View>
       </View>
     </HandolCard>
@@ -65,9 +71,10 @@ type BarProps = { from: string; to: string; onSwap: () => void; onRefresh: () =>
 
 /** primary 띠: `학교 → 정왕역` + 방향 전환 · 새로고침 버튼 */
 function DirectionBar({ from, to, onSwap, onRefresh }: BarProps) {
-  // 버튼을 살짝 빗나간 탭이 카드 탭(셔틀 화면 이동)으로 새지 않게 띠 전체에서 탭을 받아 버린다
+  // 버튼을 살짝 빗나간 탭이 카드 탭(셔틀 화면 이동)으로 새지 않게 띠 전체에서 탭을 받아 버린다.
+  // 탭 흡수용일 뿐이라 접근성 요소는 아니다(아니면 iOS 가 안쪽 버튼을 하나로 묶어 가린다).
   return (
-    <Pressable onPress={() => undefined} style={styles.bar}>
+    <Pressable onPress={() => undefined} accessible={false} style={styles.bar}>
       <View style={styles.route}>
         <HText variant="caption" tone="onPrimary">
           {from}

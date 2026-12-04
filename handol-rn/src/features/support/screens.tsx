@@ -42,7 +42,7 @@ function SupportFrame({ title, query, children }: { title: string; query: QueryS
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppTopBar title={title} titleNode={<HText variant="title">{title}</HText>} onBack={() => router.back()} showUser={false} horizontalPadding={metrics.pageGutter - 10} />
+      <AppTopBar title={title} titleNode={<HText variant="title">{title}</HText>} backFallback="/user" showUser={false} />
       {query.data !== undefined ? (
         <GradientScrollView contentContainerStyle={{ paddingHorizontal: metrics.pageGutter, paddingTop: spacing.md, paddingBottom: spacing.xl + insets.bottom, gap: spacing.md }}>
           {children()}
@@ -78,7 +78,7 @@ export function AnnouncementListScreen() {
           <HandolCard contentStyle={{ paddingHorizontal: metrics.cardInset, paddingVertical: spacing.xs }}>
             {query.data.map((a, i) => (
               <View key={a.id} style={[styles.clip, i > 0 && styles.divider]}>
-                <HPressable accessibilityRole="button" onPress={() => router.push(`/user/announcements/${a.id}`)} style={styles.row}>
+                <HPressable accessibilityRole="button" onPress={() => router.push(`/user/announcements/${a.id}`, { dangerouslySingular: true })} style={styles.row}>
                   <View style={{ flex: 1, gap: 4 }}>
                     <HText variant="caption" tone="accent">
                       {[a.pinned ? '고정' : null, CATEGORY_LABELS[a.category] ?? null].filter(Boolean).join(' · ')}

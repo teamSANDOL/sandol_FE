@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { HPressable, HText, HandolCard, HandolNote, LoadingIndicator, metrics, radius, spacing } from '@/design-system';
+import { HPressable, HText, HandolCard, HandolNote, InlineErrorRow, LoadingIndicator, metrics, radius, spacing } from '@/design-system';
 import { useNearbyEmptyClasses, useRetryEmptyClasses } from '../hooks';
 import { dayShort, isAfterClassDay, isWeekend, timeLabel, type ClassroomQuery } from '../query';
 import { classroomQueryActions, useClassroomQuery } from '../queryStore';
@@ -49,7 +49,7 @@ export function EmptyClassTimelineCard({ maxItems = 3, onBuildingPress }: Props)
       ) : null}
       <View style={{ height: 14 }} />
       {isError ? (
-        <ErrorRow onRetry={retry} />
+        <InlineErrorRow message="빈 강의실 정보를 불러올 수 없습니다." onRetry={retry} />
       ) : isLoading || !items ? (
         <View style={styles.loading}>
           <LoadingIndicator />
@@ -151,21 +151,6 @@ function BuildingRow({ item, showWalk, onPress }: { item: NearbyEmptyClass; show
   );
 }
 
-function ErrorRow({ onRetry }: { onRetry: () => void }) {
-  return (
-    <View style={styles.summary}>
-      <HText variant="caption" tone="muted" style={{ flex: 1 }}>
-        빈 강의실 정보를 불러올 수 없습니다.
-      </HText>
-      <HPressable accessibilityRole="button" onPress={onRetry} style={styles.retry}>
-        <HText variant="caption" tone="accent">
-          다시 시도
-        </HText>
-      </HPressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { paddingHorizontal: metrics.cardInset, paddingVertical: 12 },
   summary: { flexDirection: 'row', alignItems: 'center' },
@@ -174,5 +159,4 @@ const styles = StyleSheet.create({
   rowClip: { borderRadius: radius.md },
   row: { flexDirection: 'row', alignItems: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  retry: { paddingHorizontal: 12, paddingVertical: 8 },
 });

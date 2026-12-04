@@ -17,7 +17,7 @@ import { HomeBannerCarousel } from '../components/HomeBannerCarousel';
 
 const EMPTY_CLASS_MAX_ITEMS = 3;
 /** 당겨서 새로고침이 다시 불러올 홈 섹션 쿼리 (Flutter home_screen _refreshAll) */
-const HOME_QUERY_KEYS = [HOME_BANNERS_KEY, ['school_meal', 'restaurants'], ['school_meal', 'meals'], ['emptyClasses'], ['organization', 'tree']];
+const HOME_QUERY_KEYS = [HOME_BANNERS_KEY, ['school_meal', 'restaurants'], ['school_meal', 'meals'], ['emptyClasses'], ['organization', 'tree'], ['bus', 'timetable']];
 
 /** 홈 (Figma 홈_re 2890:2393) */
 export default function HomeScreen() {
@@ -44,6 +44,7 @@ export default function HomeScreen() {
       <AppTopBar
         title="한돌이"
         titleNode={<Icon name="logo" width={68} height={39.45} accessibilityLabel="한돌이" />}
+        onBack={null}
         backgroundColor={colors.background}
         // 로고를 본문 여백(33)에 맞춘다. 뒤로가기 없는 바는 앞에 12를 더 둔다.
         horizontalPadding={metrics.pageGutter - 12}
@@ -53,16 +54,19 @@ export default function HomeScreen() {
         isRefreshing={isRefreshing}
         contentContainerStyle={{
           // Figma 홈_re: 로고(68×39.45, 바 가운데) 아래 끝에서 배너까지 40.5 → 바 아래 여백 (56-39.45)/2 를 뺀 값
-          paddingTop: 32.2,
+          // 배너가 없으면(로딩 · 없음 · 실패) 배너 자리 여백까지 함께 없앤다
+          paddingTop: banners.length > 0 ? 32.2 : spacing.md,
           paddingHorizontal: metrics.pageGutter,
           paddingBottom: spacing.xl,
           gap: spacing.xl,
         }}
       >
         {/* 배너 아래 끝 → 학식 제목 31 (Figma). 점(8+6)이 그 사이에 들어가므로 나머지 17 만 둔다 */}
-        <View style={{ marginBottom: -23 }}>
-          <HomeBannerCarousel banners={banners} />
-        </View>
+        {banners.length > 0 && (
+          <View style={{ marginBottom: -23 }}>
+            <HomeBannerCarousel banners={banners} />
+          </View>
+        )}
         <HandolSection title="학식">
           <HomeMealSection onPress={() => router.navigate('/meal')} />
         </HandolSection>
@@ -84,7 +88,7 @@ export default function HomeScreen() {
         </HandolSection>
         <HandolSection title="학과/부서 조회">
           <View style={{ marginTop: 1 }}>
-            <OrganizationQuickCard onOpenAll={() => router.push('/home/organization')} />
+            <OrganizationQuickCard onOpenAll={() => router.push('/home/organization', { dangerouslySingular: true })} />
           </View>
         </HandolSection>
       </GradientScrollView>

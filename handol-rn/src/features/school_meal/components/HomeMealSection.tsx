@@ -1,6 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
-import { HPressable, HText, LoadingIndicator, spacing } from '@/design-system';
+import { HText, InlineErrorRow, LoadingIndicator, spacing } from '@/design-system';
 import { useMeals, useRestaurants } from '../hooks';
 import { buildRestaurantMenus, todayIso } from '../model';
 import { HomeMealPager } from './HomeMealPager';
@@ -12,7 +11,6 @@ import { HomeMealPager } from './HomeMealPager';
 export function HomeMealSection({ onPress }: { onPress?: () => void }) {
   const restaurants = useRestaurants();
   const meals = useMeals(todayIso());
-  const client = useQueryClient();
 
   if (restaurants.isPending || meals.isPending) {
     return (
@@ -22,22 +20,12 @@ export function HomeMealSection({ onPress }: { onPress?: () => void }) {
     );
   }
   if (restaurants.isError || meals.isError) {
-    return (
-      <View style={styles.errorRow}>
-        <HText variant="caption" tone="muted" keepAll style={styles.flex}>
-          학식 정보를 불러올 수 없습니다.
-        </HText>
-        <HPressable
-          accessibilityRole="button"
-          onPress={() => void client.invalidateQueries({ queryKey: ['school_meal'] })}
-          style={styles.retry}
-        >
-          <HText variant="caption" tone="accent">
-            다시 시도
-          </HText>
-        </HPressable>
-      </View>
-    );
+    // 실패한 쪽만 다시 부른다 (재시도는 화면이 쥔 쿼리의 refetch 로 통일)
+    const retry = () => {
+      if (restaurants.isError) void restaurants.refetch();
+      if (meals.isError) void meals.refetch();
+    };
+    return <InlineErrorRow message="학식 정보를 불러올 수 없습니다." onRetry={retry} />;
   }
   if (restaurants.data.length === 0) {
     return (
@@ -51,8 +39,5 @@ export function HomeMealSection({ onPress }: { onPress?: () => void }) {
 
 const styles = StyleSheet.create({
   loading: { height: 120, alignItems: 'center', justifyContent: 'center' },
-  errorRow: { flexDirection: 'row', alignItems: 'center' },
-  flex: { flex: 1 },
-  retry: { paddingHorizontal: 12, paddingVertical: 8 },
   empty: { paddingVertical: spacing.lg },
 });

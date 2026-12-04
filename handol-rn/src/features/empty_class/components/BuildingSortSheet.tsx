@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { PanResponder, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { HPressable, HText, colors, legacyColors, radius } from '@/design-system';
+import { hapticMedium, hapticSelection } from '@/core/haptics';
 import { BUILDING_SORTS, BUILDING_SORT_LABELS, mergedOrder, moveItem, type BuildingSort } from '../sort';
 import { useNearbyEmptyClasses } from '../hooks';
 import { buildingSortActions, useBuildingSortSettings } from '../sortStore';
@@ -46,7 +47,7 @@ function SortOption({ mode, selected }: { mode: BuildingSort; selected: boolean 
     <View style={styles.optionClip}>
       <HPressable
         accessibilityRole="radio"
-        accessibilityState={{ selected }}
+        accessibilityState={{ checked: selected }}
         onPress={() => buildingSortActions.setMode(mode)}
         style={styles.option}
       >
@@ -82,6 +83,7 @@ const AUTO_SCROLL_MAX = 20;
 const AUTO_SCROLL_TICK_MS = 20;
 /** '내 순서' 영역 펼침 · 접힘 (AnimatedSize 200ms easeOutCubic) */
 const EXPAND_MS = 200;
+const GRIP_HIT_SLOP = 5;
 
 type Drag = { from: number; dy: number; /** 끌기 시작할 때 스크롤 위치 */ y0: number; /** 자동 스크롤로 움직인 거리 */ scrolled: number };
 
@@ -99,6 +101,16 @@ function ReorderList({ order, onReorder }: { order: string[]; onReorder: (from: 
   };
   const dragging = drag !== null;
   const contentH = order.length * ROW_STEP;
+  const clampIndex = (i: number): number => Math.min(Math.max(i, 0), order.length - 1);
+  const targetOf = (d: Drag): number => clampIndex(d.from + Math.round((d.dy + d.scrolled) / ROW_STEP));
+  const target = drag ? targetOf(drag) : -1;
+
+  // 끄는 행이 다른 자리로 넘어갈 때마다 톡 (들어 올릴 때는 Row 가 따로 울린다)
+  const lastTarget = useRef(-1);
+  useEffect(() => {
+    if (target >= 0 && lastTarget.current >= 0 && target !== lastTarget.current) hapticSelection();
+    lastTarget.current = target;
+  }, [target]);
 
   useEffect(() => {
     if (!dragging) return;
@@ -123,9 +135,6 @@ function ReorderList({ order, onReorder }: { order: string[]; onReorder: (from: 
       </HText>
     );
   }
-  const clampIndex = (i: number): number => Math.min(Math.max(i, 0), order.length - 1);
-  const targetOf = (d: Drag): number => clampIndex(d.from + Math.round((d.dy + d.scrolled) / ROW_STEP));
-  const target = drag ? targetOf(drag) : -1;
   const topOf = (i: number): number => {
     if (!drag) return i * ROW_STEP;
     if (i === drag.from) return i * ROW_STEP + drag.dy + drag.scrolled;
@@ -153,6 +162,7 @@ function ReorderList({ order, onReorder }: { order: string[]; onReorder: (from: 
             key={name}
             name={name}
             index={i}
+            count={order.length}
             top={topOf(i)}
             lifted={drag?.from === i}
             onDrag={(dy) => setDrag({ from: i, dy, y0: dragRef.current?.y0 ?? view.current.y, scrolled: dragRef.current?.scrolled ?? 0 })}
@@ -162,6 +172,11 @@ function ReorderList({ order, onReorder }: { order: string[]; onReorder: (from: 
               const to = d ? targetOf({ ...d, dy }) : i;
               // moveItem 은 제거 전 기준 삽입 위치를 받는다. 저장소가 바로 바뀌어 같은 렌더에서 새 순서로 그려지므로
               // 놓은 행은 손가락 위치에서 새 자리로 미끄러져 들어간다.
+              if (to !== i) onReorder(i, to > i ? to + 1 : to);
+            }}
+            onStep={(step) => {
+              // 스크린리더의 위로 · 아래로: 한 칸씩
+              const to = clampIndex(i + step);
               if (to !== i) onReorder(i, to > i ? to + 1 : to);
             }}
           />
@@ -178,12 +193,22 @@ function autoScrollStep(rowTop: number, viewH: number): number {
   return over > 0 ? Math.min(over, AUTO_SCROLL_MAX) : 0;
 }
 
-function Row(props: { name: string; index: number; top: number; lifted: boolean; onDrag: (dy: number) => void; onDrop: (dy: number) => void }) {
-  const { name, index, top, lifted } = props;
+function Row(props: {
+  name: string;
+  index: number;
+  count: number;
+  top: number;
+  lifted: boolean;
+  onDrag: (dy: number) => void;
+  onDrop: (dy: number) => void;
+  onStep: (step: 1 | -1) => void;
+}) {
+  const { name, index, count, top, lifted } = props;
   const latest = useRef(props);
   latest.current = props;
   const y = useSharedValue(top);
-  const animStyle = useAnimatedStyle(() => ({ top: y.value }));
+  // top(레이아웃) 대신 translateY 로 움직여 끄는 동안 레이아웃을 다시 계산하지 않는다
+  const animStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   useLayoutEffect(() => {
     // 끄는 행은 손가락을 그대로 따르고, 나머지(놓은 행 포함)는 새 자리로 미끄러진다.
     y.value = lifted ? top : withTiming(top, { duration: SHIFT_MS, easing: SHIFT_EASING });
@@ -192,6 +217,8 @@ function Row(props: { name: string; index: number; top: number; lifted: boolean;
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
+      // 들어 올렸다는 손끝 신호 (지금까지는 그림자뿐)
+      onPanResponderGrant: () => hapticMedium(),
       onPanResponderMove: (_, g) => latest.current.onDrag(g.dy),
       onPanResponderRelease: (_, g) => latest.current.onDrop(g.dy),
       onPanResponderTerminate: (_, g) => latest.current.onDrop(g.dy),
@@ -209,7 +236,25 @@ function Row(props: { name: string; index: number; top: number; lifted: boolean;
       <HText legacy="caption01" style={{ flex: 1, marginLeft: 8, color: emptyClassTheme.black87 }}>
         {name}
       </HText>
-      <View style={styles.grip} accessibilityLabel={`${name} 순서 바꾸기`} {...pan.panHandlers}>
+      {/* 손잡이 34dp 는 그대로 두고 눌리는 영역만 hitSlop 으로 44 에 맞춘다 */}
+      <View
+        style={styles.grip}
+        hitSlop={GRIP_HIT_SLOP}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={`${name} 순서 바꾸기`}
+        accessibilityValue={{ text: `${count}개 중 ${index + 1}번째` }}
+        accessibilityActions={[
+          // VoiceOver 위로 쓸기(increment)가 순서를 위로 올리게 한다
+          { name: 'increment', label: '위로' },
+          { name: 'decrement', label: '아래로' },
+        ]}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'increment') latest.current.onStep(-1);
+          else if (e.nativeEvent.actionName === 'decrement') latest.current.onStep(1);
+        }}
+        {...pan.panHandlers}
+      >
         <MaterialIcon name="dragHandle" size={22} color={legacyColors.textMuted} />
       </View>
     </Animated.View>
@@ -242,6 +287,7 @@ const styles = StyleSheet.create({
   radioDot: { width: 10, height: 10, borderRadius: 5 },
   row: {
     position: 'absolute',
+    top: 0,
     left: 0,
     right: 0,
     height: ROW_H,

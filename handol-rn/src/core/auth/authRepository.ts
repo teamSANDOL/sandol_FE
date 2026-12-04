@@ -5,6 +5,7 @@ import {
   emailFromJwt,
   expiryFromJwt,
   isAccessTokenValid,
+  jwtPayload,
   isRefreshTokenValid,
   usernameFromJwt,
   type AuthSession,
@@ -27,7 +28,9 @@ export class AuthRefreshUnavailableError extends Error {
   }
 }
 
-export type LoginOptions = { useKakao?: boolean; signUp?: boolean; rememberMe?: boolean };
+/** Keycloak identity provider alias. 대소문자를 구분한다 — 운영 realm 에 'Kakao', 'apple' 로 등록되어 있다. */
+export type IdpHint = 'Kakao' | 'apple' | 'google';
+export type LoginOptions = { idpHint?: IdpHint; signUp?: boolean; rememberMe?: boolean };
 
 /** offline_access: 리프레시 토큰이 SSO 유휴(30분)가 아니라 오프라인 유휴(30일)를 따른다 */
 const SCOPES = ['openid', 'profile', 'email', 'offline_access'];
@@ -80,7 +83,7 @@ export class AuthRepository {
     this.listeners.forEach((l) => l(s));
   }
 
-  async login({ useKakao = false, signUp = false, rememberMe = true }: LoginOptions = {}): Promise<AuthSession> {
+  async login({ idpHint, signUp = false, rememberMe = true }: LoginOptions = {}): Promise<AuthSession> {
     this.generation++;
     // 로그아웃해도 Custom Tab 에는 SSO 쿠키가 남는다. 명시적 로그아웃 뒤에는 재인증을 요구한다.
     const forceLogin = await this.storage.readForceLogin();
@@ -96,10 +99,11 @@ export class AuthRepository {
         : forceLogin
           ? AuthSessionLib.Prompt.Login
           : undefined,
-      // 카카오 IdP 로 직행. alias 는 대소문자 구분 — 운영 realm 에 'Kakao' 로 등록되어 있다.
-      extraParams: useKakao ? { kc_idp_hint: 'Kakao' } : undefined,
+      // 소셜 IdP 로 직행 (Keycloak 로그인 화면 생략)
+      extraParams: idpHint ? { kc_idp_hint: idpHint } : undefined,
     });
-    const result = await request.promptAsync(this.discovery, { showInRecents: true });
+    // createTask: false — 브라우저를 앱 태스크에 두어, 딥링크로 앱이 열리면 함께 닫히게 한다.
+    const result = await request.promptAsync(this.discovery, { showInRecents: true, createTask: false });
     if (result.type === 'cancel' || result.type === 'dismiss' || result.type === 'locked') {
       throw new AuthCancelledError();
     }
@@ -116,7 +120,7 @@ export class AuthRepository {
       },
       this.discovery,
     );
-    const session = this.toSession(tokens);
+    const session: AuthSession = { ...this.toSession(tokens), idpHint };
     this.retryNotBefore = null;
     this.rememberMe = rememberMe;
     await this.storage.save(session, rememberMe);
@@ -170,51 +174,70 @@ export class AuthRepository {
     WebBrowser.coolDownAsync().catch(() => undefined);
   }
 
-  /** Keycloak 계정 영구 삭제. 서버 삭제가 실패하면 로컬 세션은 유지한 채 예외 */
+  /**
+   * 회원 탈퇴. Keycloak 에는 자기 계정을 지우는 REST API 가 없어 인가 요청에 kc_action=delete_account 를 붙여 탈퇴 화면을 연다.
+   * 성공은 redirect 로 돌아오지 않으므로(완료 화면에서 사용자가 닫는다) 닫힌 뒤 토큰 갱신이 거부되는지로 판정한다.
+   * 취소했거나 계정이 남아 있으면 세션을 유지한 채 예외를 던진다.
+   */
   async deleteAccount(): Promise<void> {
-    this.retryNotBefore = null;
-    const session = await this.restoreSession();
-    this.generation++;
-    if (!session) {
-      await this.storage.writeForceLogin(true);
-      await this.storage.clear();
-      this.generation++;
-      return;
+    // 열기 전에 세션이 살아 있어야, 닫은 뒤의 갱신 거부를 '삭제됨'으로 읽을 수 있다.
+    const before = await this.refresh(true);
+    if (!before) {
+      throw new Error('로그인이 만료되었습니다. 다시 로그인한 뒤 탈퇴해 주세요.');
     }
-    if (!isAccessTokenValid(session)) {
-      throw new Error('로그인 세션을 갱신하지 못해 탈퇴를 진행할 수 없습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.');
-    }
-    const res = await fetch(`${this.issuer}/account`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${session.accessToken}` },
+    // 재인증이 같은 계정으로 이어지도록 아이디와 소셜 제공자를 넘긴다.
+    const username = jwtPayload(before.idToken)?.preferred_username;
+    const request = new AuthSessionLib.AuthRequest({
+      clientId: this.clientId,
+      redirectUri: this.redirectUri,
+      scopes: SESSION_SCOPES,
+      usePKCE: true,
+      responseType: AuthSessionLib.ResponseType.Code,
+      extraParams: {
+        kc_action: 'delete_account',
+        ...(typeof username === 'string' && { login_hint: username }),
+        ...(before.idpHint && { kc_idp_hint: before.idpHint }),
+      },
     });
-    if (!res.ok) throw new Error(`계정 삭제 실패 (HTTP ${res.status})`);
+    const result = await request.promptAsync(this.discovery, { showInRecents: true });
+    const params = 'params' in result ? result.params : undefined;
+    if (params?.kc_action_status === 'cancelled') throw new AuthCancelledError();
+    // 오프라인이 아닌 세션이 화면에 머무는 사이 만료됐다면 갱신 거부가 삭제를 뜻하지 않는다.
+    if (before.refreshTokenExpiresAt && Date.now() >= before.refreshTokenExpiresAt) {
+      throw new Error('탈퇴 결과를 확인하지 못했습니다');
+    }
+    if (await this.refresh(true)) {
+      if (result.type === 'success' || result.type === 'error') throw new Error('탈퇴가 완료되지 않았습니다');
+      throw new AuthCancelledError();
+    }
+    this.generation++;
     await this.storage.writeForceLogin(true);
     await this.storage.clear();
-    this.generation++;
   }
 
   // ── 리프레시 ──────────────────────────────────────────────
 
-  private refresh(): Promise<AuthSession | null> {
+  /** force: access token 이 유효해도 서버에 갱신을 요청해 세션이 살아 있는지 확인한다 */
+  private async refresh(force = false): Promise<AuthSession | null> {
+    if (force) await this.inflight?.catch(() => undefined);
     if (this.inflight) return this.inflight;
-    const p = this.doRefresh().finally(() => {
+    const p = this.doRefresh(force).finally(() => {
       this.inflight = null;
     });
     this.inflight = p;
     return p;
   }
 
-  private async doRefresh(): Promise<AuthSession | null> {
+  private async doRefresh(force: boolean): Promise<AuthSession | null> {
     const saved = await this.storage.read();
     if (!saved) return null;
-    if (isAccessTokenValid(saved)) return saved;
+    if (!force && isAccessTokenValid(saved)) return saved;
     const refreshToken = saved.refreshToken;
     if (!refreshToken || !isRefreshTokenValid(saved, Date.now(), -CLOCK_SKEW_MS)) {
       await this.clearSession();
       return null;
     }
-    if (this.retryNotBefore && Date.now() < this.retryNotBefore) {
+    if (!force && this.retryNotBefore && Date.now() < this.retryNotBefore) {
       throw new AuthRefreshUnavailableError(new Error('backoff'));
     }
     const generation = this.generation;
@@ -236,6 +259,7 @@ export class AuthRepository {
         refreshTokenExpiresAt: tokens.refreshToken ? expiryFromJwt(nextRefresh) : saved.refreshTokenExpiresAt,
         username: saved.username ?? usernameFromJwt(tokens.idToken),
         email: saved.email ?? emailFromJwt(tokens.idToken),
+        idpHint: saved.idpHint,
       };
       this.retryNotBefore = null;
       await this.storage.save(session, this.rememberMe);

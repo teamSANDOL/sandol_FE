@@ -45,6 +45,7 @@ describe('calculateNextShuttle', () => {
   it('막차 이후에는 운행 종료', () => {
     const n = calculateNextShuttle(table, at(18, 1));
     expect(n).toMatchObject({ status: 'closed', statusLabel: '운행 종료' });
+    expect(n.subText).toBeUndefined(); // 머리글과 같은 말을 한 번 더 하지 않는다
   });
 
   it('도착버스 탑승 구간', () => {

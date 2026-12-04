@@ -35,6 +35,9 @@ type Props = {
  */
 const ICON_BOX = 20;
 
+/** 칸(폭 360 기기에서 약 67, 높이 70) 안에 들어오는 물결 반지름. 없으면 칸보다 큰 원이 옆 칸까지 덮는다 */
+const RIPPLE_RADIUS = 28;
+
 /** 하단 네비 (AppBottomNav) */
 export function AppBottomNav({ currentIndex, onPress, items = BOTTOM_NAV_ITEMS }: Props) {
   const insets = useSafeAreaInsets();
@@ -53,6 +56,7 @@ export function AppBottomNav({ currentIndex, onPress, items = BOTTOM_NAV_ITEMS }
               onPress={() => onPress(i)}
               style={styles.item}
               borderless
+              rippleRadius={RIPPLE_RADIUS}
             >
               <View style={styles.iconBox}>
                 <Icon name={iconName} color={isSelected ? colors.primary : colors.text} />

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { useQueryClient } from '@tanstack/react-query';
 import { AppTopBar, ErrorRetryView, GradientBackground, HText, LoadingIndicator, colors, metrics, spacing } from '@/design-system';
 import { MealCards } from '../components/MealCards';
 import { DateStrip, MealTabs } from '../components/MealPickers';
@@ -20,10 +19,10 @@ export default function MealScreen() {
   const [picked, setPicked] = useState<MealType | null>(null);
   const restaurants = useRestaurants();
   const meals = useMeals(day);
-  const client = useQueryClient();
 
   const isToday = day === today;
-  const menus = restaurants.data && meals.data ? buildRestaurantMenus(restaurants.data, meals.data) : null;
+  // 이전 날 값(placeholder)으로 기본 끼니를 정하지 않는다: 받는 동안은 지금 끼니를 따른다
+  const menus = restaurants.data && meals.data && !meals.isPlaceholderData ? buildRestaurantMenus(restaurants.data, meals.data) : null;
   const mealType = picked ?? defaultMeal({ isToday, menus });
 
   return (
@@ -33,7 +32,6 @@ export default function MealScreen() {
         titleNode={<HText variant="title">학식</HText>}
         onBack={() => router.navigate('/home')}
         backgroundColor={colors.transparent}
-        horizontalPadding={metrics.pageGutter - 10}
       />
       <ScrollView contentContainerStyle={styles.content}>
         <DateStrip
@@ -54,7 +52,7 @@ export default function MealScreen() {
         ) : restaurants.isError ? (
           <ErrorRetryView
             title="식당 정보를 불러올 수 없습니다."
-            onRetry={() => void client.invalidateQueries({ queryKey: ['school_meal', 'restaurants'] })}
+            onRetry={() => void restaurants.refetch()}
           />
         ) : (
           <MealCards restaurants={restaurants.data} mealType={mealType} day={day} />
