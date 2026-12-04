@@ -1,41 +1,23 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CHIP_HEIGHT, HPressable, HText, colors, radius } from '@/design-system';
+import { HandolChip, HText, radius, spacing, touchPadFor } from '@/design-system';
 import { MEAL_LABEL, MEAL_TABS, type MealType, type WeekDay } from '../model';
 
 /** 요일 칸 사이 6, 끼니 칸 사이 25 (Figma 2:6525 / 2:6540~6544) */
 const DATE_GAP = 6;
 const MEAL_GAP = 25;
+/** 날짜 칸 44x50 (2:6526) · 끼니 칸 98x39 (2:6540), 모서리 12 */
+const DATE_HEIGHT = 50;
+const MEAL_HEIGHT = 39;
+/** 시안 칸 안쪽 여백 (좌우 1 · 위아래 4) */
+const PILL_CONTENT = { flex: 1, paddingHorizontal: 1, paddingVertical: spacing.xs } as const;
 
-/** 선택 여부만 다른 둥근 칸. 선택은 primary 바탕, 아니면 테두리 (_Pill) */
-function Pill({
-  selected,
-  onPress,
-  minWidth,
-  minHeight,
-  children,
-}: {
-  selected: boolean;
-  onPress: () => void;
-  minWidth: number;
-  minHeight: number;
-  children: ReactNode;
-}) {
+/** 학식 날짜 · 끼니 칸. 줄을 같은 몫으로 나눠 갖는다 (_Pill) */
+function Pill({ selected, onPress, height, children }: { selected: boolean; onPress: () => void; height: number; children: ReactNode }) {
   return (
-    <View style={[styles.pillClip, { minWidth, minHeight }]}>
-      <HPressable
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={onPress}
-        style={[
-          styles.pill,
-          { minHeight },
-          selected ? { backgroundColor: colors.primary } : { backgroundColor: colors.background, borderColor: colors.border },
-        ]}
-      >
-        {children}
-      </HPressable>
-    </View>
+    <HandolChip isSelected={selected} onPress={onPress} height={height} width="flex" borderRadius={radius.md} contentStyle={PILL_CONTENT}>
+      {children}
+    </HandolChip>
   );
 }
 
@@ -45,7 +27,7 @@ export function DateStrip({ days, selected, onSelect }: { days: WeekDay[]; selec
       {days.map((d) => {
         const isSelected = d.iso === selected;
         return (
-          <Pill key={d.iso} selected={isSelected} onPress={() => onSelect(d.iso)} minWidth={0} minHeight={50}>
+          <Pill key={d.iso} selected={isSelected} onPress={() => onSelect(d.iso)} height={DATE_HEIGHT}>
             {/* 두 줄 모두 한 줄로 두고, 칸이 좁으면 글자를 줄여 맞춘다(Flutter FittedBox) */}
             {[d.weekday, `${d.month}/${d.day}`].map((line) => (
               <HText
@@ -78,10 +60,11 @@ export function MealTabs({
   nowType: MealType | null;
   onSelect: (t: MealType) => void;
 }) {
+  // 칸마다 위아래 터치 여백(2.5)이 붙으므로 줄을 그만큼 당겨 보이는 간격을 시안대로 둔다
   return (
-    <View style={[styles.row, { gap: MEAL_GAP }]}>
+    <View style={[styles.row, styles.mealRow]}>
       {MEAL_TABS.map((type) => (
-        <Pill key={type} selected={type === selected} onPress={() => onSelect(type)} minWidth={0} minHeight={CHIP_HEIGHT}>
+        <Pill key={type} selected={type === selected} onPress={() => onSelect(type)} height={MEAL_HEIGHT}>
           <HText variant="caption" weight="bold" tone={type === selected ? 'onPrimary' : undefined} numberOfLines={1} style={styles.center}>
             {type === nowType ? `${MEAL_LABEL[type]} • NOW` : MEAL_LABEL[type]}
           </HText>
@@ -93,8 +76,7 @@ export function MealTabs({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  pillClip: { flex: 1, borderRadius: radius.md, overflow: 'hidden' },
-  pill: { flex: 1, borderWidth: 1, borderColor: colors.transparent, borderRadius: radius.md, paddingHorizontal: 1, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  mealRow: { gap: MEAL_GAP, marginVertical: -touchPadFor(MEAL_HEIGHT) },
   center: { textAlign: 'center' },
   /** 요일·날짜 두 줄 모두 14/20 (Figma 2:6527) */
   dateLine: { textAlign: 'center', lineHeight: 20 },

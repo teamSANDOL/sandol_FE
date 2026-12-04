@@ -62,6 +62,7 @@ export function MapButton({
   iconSize = 10,
   iconGap = spacing.xs,
   bold = false,
+  selected,
 }: {
   label: string;
   onPress: () => void;
@@ -70,12 +71,15 @@ export function MapButton({
   iconSize?: number;
   iconGap?: number;
   bold?: boolean;
+  /** 탭처럼 고르는 버튼이면 선택 상태를 스크린리더에 알린다 (지도 교내시설 · TUK 월드 탭) */
+  selected?: boolean;
 }) {
   const fg = primary ? colors.background : colors.text;
   return (
     <View style={styles.buttonClip}>
       <HPressable
         accessibilityRole="button"
+        accessibilityState={selected === undefined ? undefined : { selected }}
         onPress={onPress}
         style={[styles.button, { gap: iconGap, backgroundColor: primary ? colors.primary : MapColors.soft }]}
       >

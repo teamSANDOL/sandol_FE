@@ -1,18 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import {
   AppTopBar,
   ErrorRetryView,
   GradientScrollView,
   HandolCard,
+  HandolSearchField,
   HText,
-  Icon,
   LoadingIndicator,
   colors,
   metrics,
   spacing,
-  typography,
 } from '@/design-system';
 import { OrganizationNodeCard } from '../components/OrganizationNodeCard';
 import { OrganizationSearchResultCard } from '../components/OrganizationSearchResultCard';
@@ -21,7 +19,14 @@ import { searchOrganizationTree, type OrganizationGroup } from '../model';
 
 /** 시안 Frame 2147234888 의 모서리 */
 const CARD_RADIUS = 16;
-const CARD_PADDING = { paddingHorizontal: metrics.cardInset, paddingVertical: 32 } as const;
+/** 카드 안쪽 좌우 21 · 위아래 33 (Figma 2:5993 안 2:5994 x21 y33) */
+const CARD_PADDING = { paddingHorizontal: 21, paddingVertical: 33 } as const;
+/** 대표연락처 묶음 → 그룹 목록 32 (Figma 2:5995 끝 78 → 2:6011 110) */
+const TREE_GROUP_GAP = 32;
+/** 검색칸 → 카드 21 (Figma 2:5988 끝 171 → 2:5993 192) */
+const SEARCH_TO_CARD = 21;
+/** 뒤로 아이콘 → 제목 21 (Figma 2:6043: 아이콘 24, 제목 x45) */
+const TITLE_GAP = 21;
 
 /**
  * 학과/부서 조직도 (Figma 2158:882).
@@ -37,8 +42,7 @@ export default function OrganizationTreeScreen() {
       <AppTopBar
         title="학과/부서 조직도"
         titleNode={<HText variant="title">학과/부서 조직도</HText>}
-        onBack={() => router.back()}
-        horizontalPadding={metrics.pageGutter - 10}
+        titleGap={TITLE_GAP}
       />
       <GradientScrollView
         keyboardDismissMode="on-drag"
@@ -48,7 +52,7 @@ export default function OrganizationTreeScreen() {
         contentContainerStyle={styles.content}
       >
         <SearchField value={query} onChange={setQuery} />
-        <View style={{ height: 21 }} />
+        <View style={{ height: SEARCH_TO_CARD }} />
         {tree.isPending ? (
           <View style={{ paddingTop: 60, alignItems: 'center' }}>
             <LoadingIndicator />
@@ -65,22 +69,16 @@ export default function OrganizationTreeScreen() {
   );
 }
 
-/** 돋보기 + 입력칸 (2158:884) */
+/** 돋보기 + 입력칸 (2158:884, 높이 51 · Figma 2:5988) */
 function SearchField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <HandolCard isFlat contentStyle={styles.searchCard}>
-      <Icon name="orgSearch" />
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        style={styles.input}
-        placeholder="학과 또는 부서 이름 검색"
-        placeholderTextColor={colors.muted}
-        returnKeyType="search"
-        autoCorrect={false}
-        accessibilityLabel="학과 또는 부서 이름 검색"
-      />
-    </HandolCard>
+    <HandolSearchField
+      value={value}
+      onChange={onChange}
+      placeholder="학과 또는 부서 이름 검색"
+      accessibilityLabel="학과 또는 부서 이름 검색"
+      autoCorrect={false}
+    />
   );
 }
 
@@ -89,7 +87,7 @@ function TreeCard({ root }: { root: OrganizationGroup }) {
   const units = root.children.filter((c) => c.kind === 'unit');
   const groups = root.children.filter((c) => c.kind === 'group');
   return (
-    <HandolCard borderRadius={CARD_RADIUS} contentStyle={[CARD_PADDING, { gap: 32 }]}>
+    <HandolCard borderRadius={CARD_RADIUS} contentStyle={[CARD_PADDING, { gap: TREE_GROUP_GAP }]}>
       {units.map((u, i) => (
         <OrganizationNodeCard key={`${u.name}-${i}`} node={u} />
       ))}
@@ -122,7 +120,4 @@ function SearchResultCard({ root, query }: { root: OrganizationGroup; query: str
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
   content: { paddingHorizontal: metrics.pageGutter, paddingTop: 38, paddingBottom: spacing.xl },
-  // 시안 검색창(2:5988)은 테두리만 있고 그림자가 없다 (위 HandolCard isFlat)
-  searchCard: { flexDirection: 'row', alignItems: 'center', gap: 11, paddingLeft: 11, paddingRight: metrics.cardInset, paddingTop: 13, paddingBottom: 14 },
-  input: { flex: 1, height: 24, padding: 0, textAlignVertical: 'center', fontFamily: typography.caption.fontFamily, fontSize: typography.caption.fontSize, color: colors.text },
 });

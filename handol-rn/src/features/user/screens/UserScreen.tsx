@@ -3,12 +3,11 @@ import { Linking, View } from 'react-native';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppTopBar, BarIconButton, GradientScrollView, Icon, colors, metrics, showComingSoon, showToast, spacing, TOAST_LONG_MS } from '@/design-system';
+import { AppTopBar, BarIconButton, BlockingOverlay, ConfirmDialog, GradientScrollView, Icon, colors, metrics, showComingSoon, showToast, spacing, TOAST_LONG_MS } from '@/design-system';
 import { useAuth } from '@/core/auth/AuthProvider';
 import { versionLabel } from '@/core/otaUpdate';
 import { useResetTo } from '@/features/auth/navigation';
 import { displayId } from '@/core/auth/session';
-import { BlockingOverlay, ConfirmDialog } from '../components/ConfirmDialog';
 import { LoginCard, ProfileCard } from '../components/UserHeaderCards';
 import { LinkRow, Section, ToggleRow } from '../components/UserRows';
 import { ensurePushPermission } from '@/features/push/pushService';
@@ -62,9 +61,9 @@ export default function UserScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <AppTopBar
         title="마이페이지"
-        onBack={() => router.back()}
         showUser={false}
-        horizontalPadding={metrics.pageGutter - 10}
+        // 마이페이지 뒤로 아이콘은 다른 화면(x34)보다 10 왼쪽(x24, Figma 2:6158 · 2:6161)에 있다
+        horizontalPadding={metrics.pageGutter - 20}
         trailing={
           session ? (
             <BarIconButton label="로그아웃" onPress={() => setConfirming(true)}>

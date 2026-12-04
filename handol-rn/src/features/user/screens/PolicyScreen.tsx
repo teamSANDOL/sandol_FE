@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppTopBar, GradientScrollView, HandolCard, HPressable, HText, LoadingIndicator, colors, metrics, spacing } from '@/design-system';
+import { AppTopBar, ErrorRetryView, GradientScrollView, HandolCard, HText, LoadingIndicator, colors, metrics, spacing } from '@/design-system';
 import { openExternalLink } from '@/core/utils/externalLink';
 import { usePolicy } from '../policyApi';
 import { POLICY_DOCS, toPolicyDocId } from '../policyDocs';
@@ -20,9 +20,8 @@ export default function PolicyScreen() {
       <AppTopBar
         title={label}
         titleNode={<HText variant="title">{label}</HText>}
-        onBack={() => router.back()}
+        backFallback="/user"
         showUser={false}
-        horizontalPadding={metrics.pageGutter - 10}
       />
       {policy.data ? (
         <GradientScrollView
@@ -48,7 +47,11 @@ export default function PolicyScreen() {
           </HandolCard>
         </GradientScrollView>
       ) : policy.isError ? (
-        <ErrorView onRetry={() => void policy.refetch()} onOpenWeb={() => void openExternalLink(url)} />
+        <ErrorRetryView
+          title="문서를 불러오지 못했어요"
+          onRetry={() => void policy.refetch()}
+          secondary={{ label: '웹에서 보기', onPress: () => void openExternalLink(url), accessibilityRole: 'link' }}
+        />
       ) : (
         <View style={styles.center}>
           <LoadingIndicator />
@@ -58,27 +61,6 @@ export default function PolicyScreen() {
   );
 }
 
-function ErrorView({ onRetry, onOpenWeb }: { onRetry: () => void; onOpenWeb: () => void }) {
-  return (
-    <View style={[styles.center, { padding: metrics.pageGutter, gap: spacing.sm }]}>
-      <HText variant="body" tone="muted" keepAll>
-        문서를 불러오지 못했어요.
-      </HText>
-      <HPressable accessibilityRole="button" onPress={onRetry} style={styles.textBtn}>
-        <HText variant="caption" tone="accent">
-          다시 시도
-        </HText>
-      </HPressable>
-      <HPressable accessibilityRole="link" onPress={onOpenWeb} style={styles.textBtn}>
-        <HText variant="caption" tone="muted">
-          웹에서 보기
-        </HText>
-      </HPressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  textBtn: { paddingHorizontal: 16, paddingVertical: 10 },
 });

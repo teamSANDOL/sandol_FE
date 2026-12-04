@@ -12,7 +12,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { HText, HandolCard, HandolChip, HPressable, RemoteImage, colors, metrics, spacing } from '@/design-system';
+import { HText, HandolCard, HandolChip, HPressable, RemoteImage, colors, metrics, radius, spacing, touchPadFor } from '@/design-system';
 import { selectRestaurant, useSelectedRestaurantId } from '../hooks';
 import { findCurrentOrNextSlot, formatWon, photoUrlFor, type RestaurantMenu } from '../model';
 import { photoAssetOf } from './RestaurantCard';
@@ -24,6 +24,9 @@ const PHOTO_HEIGHT = 125;
 const SHADOW_PAD = 12;
 /** 이보다 작은 측정값은 레이아웃 전의 값으로 보고 무시한다 */
 const MIN_CARD_HEIGHT = 40;
+/** 식당 칩 높이 39 · 최소 폭 98 (Figma 2:4334) */
+const RESTAURANT_CHIP_HEIGHT = 39;
+const RESTAURANT_CHIP_MIN_WIDTH = 98;
 
 /** 선택된 식당의 현재(또는 다음) 끼니 메뉴 카드 (Figma 2153:237) */
 function MealMenuCard({ menu }: { menu: RestaurantMenu }) {
@@ -233,7 +236,15 @@ export function HomeMealPager({ menus, onPress }: { menus: RestaurantMenu[]; onP
               syncMeasures();
             }}
           >
-            <HandolChip label={m.restaurant.name} isSelected={i === index} onPress={() => selectRestaurant(m.restaurant.id)} />
+            <HandolChip
+              label={m.restaurant.name}
+              isSelected={i === index}
+              onPress={() => selectRestaurant(m.restaurant.id)}
+              height={RESTAURANT_CHIP_HEIGHT}
+              width={RESTAURANT_CHIP_MIN_WIDTH}
+              borderRadius={radius.md}
+              contentStyle={styles.chip}
+            />
           </View>
         ))}
       </Animated.ScrollView>
@@ -287,9 +298,11 @@ const styles = StyleSheet.create({
   cardGap: { gap: spacing.xs },
   cardBody: { backgroundColor: colors.background, paddingHorizontal: metrics.cardInset, paddingVertical: spacing.md, gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
-  /** 섹션 여백 밖으로 화면 끝까지 흘려 보낸다 */
-  bleed: { marginHorizontal: -metrics.pageGutter, flexGrow: 0 },
+  /** 섹션 여백 밖으로 화면 끝까지 흘려 보낸다. 칩 위아래 터치 여백만큼 당겨 줄 높이를 39 로 둔다 */
+  bleed: { marginHorizontal: -metrics.pageGutter, marginVertical: -touchPadFor(RESTAURANT_CHIP_HEIGHT), flexGrow: 0 },
+  /** 칩 사이 12 (Figma 2:4334) */
   chips: { paddingHorizontal: metrics.pageGutter, gap: 12 },
+  chip: { paddingHorizontal: spacing.md },
   pager: { marginHorizontal: -metrics.pageGutter, marginVertical: -SHADOW_PAD, overflow: 'hidden' },
   /** 바깥 틀 높이를 따라 줄지 않게 (RN ScrollView 기본 flexShrink: 1) */
   flexNone: { flexGrow: 0, flexShrink: 0 },

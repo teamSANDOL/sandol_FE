@@ -1,12 +1,25 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { HPressable, HText, LoadingIndicator, MaterialIcon, colors, legacyColors, radius } from '@/design-system';
-import { userTheme } from '../theme';
+import { colors, legacyColors, radius } from '../tokens';
+import { HText } from './HText';
+import { LoadingIndicator } from './LoadingIndicator';
+import { MaterialIcon } from './MaterialIcon';
+import { HPressable } from './Pressable';
+
+/** 다이얼로그 전용 색 (토큰에 없는 값) */
+const DIALOG_COLORS = {
+  /** 다이얼로그 배경 어둡게 (barrier black 50%) */
+  scrim: 'rgba(0, 0, 0, 0.5)',
+  /** 위험 아이콘 바탕 (danger 8%) */
+  dangerSoft: 'rgba(214, 59, 59, 0.08)',
+  /** 취소 버튼 바탕 */
+  cancelBg: '#F2F3F5',
+} as const;
 
 /** Flutter Icons.logout_rounded · Icons.error_outline_rounded · 업데이트 안내 */
 const ICONS = { logout: 'logout', error: 'errorOutline', update: 'refreshRounded' } as const;
 /** danger: 로그아웃·탈퇴 같은 되돌리기 어려운 확인, primary: 안내 */
 const TONES = {
-  danger: { color: legacyColors.danger, soft: userTheme.dangerSoft },
+  danger: { color: legacyColors.danger, soft: DIALOG_COLORS.dangerSoft },
   primary: { color: colors.primary, soft: colors.primarySoft },
 } as const;
 
@@ -48,7 +61,7 @@ export function ConfirmDialog({ visible, icon, title, message, confirmLabel, sho
           <View style={{ height: 24 }} />
           <View style={styles.buttons}>
             {showCancel && (
-              <DialogButton label={cancelLabel} background={userTheme.cancelBg} foreground={legacyColors.textSecondary} onPress={onCancel} />
+              <DialogButton label={cancelLabel} background={DIALOG_COLORS.cancelBg} foreground={legacyColors.textSecondary} onPress={onCancel} />
             )}
             <DialogButton label={confirmLabel} background={color} foreground={legacyColors.surface} onPress={onConfirm} />
           </View>
@@ -82,7 +95,7 @@ export function BlockingOverlay({ visible }: { visible: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  scrim: { flex: 1, backgroundColor: userTheme.scrim, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
+  scrim: { flex: 1, backgroundColor: DIALOG_COLORS.scrim, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 },
   dialog: {
     alignSelf: 'stretch',
     alignItems: 'center',

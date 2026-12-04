@@ -46,7 +46,7 @@ function SortOption({ mode, selected }: { mode: BuildingSort; selected: boolean 
     <View style={styles.optionClip}>
       <HPressable
         accessibilityRole="radio"
-        accessibilityState={{ selected }}
+        accessibilityState={{ checked: selected }}
         onPress={() => buildingSortActions.setMode(mode)}
         style={styles.option}
       >

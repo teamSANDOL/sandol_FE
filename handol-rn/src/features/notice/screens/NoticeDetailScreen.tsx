@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { openExternalLink } from '@/core/utils/externalLink';
-import { AppTopBar, BarIconButton, HText, LoadingIndicator, colors, metrics } from '@/design-system';
+import { AppTopBar, BarIconButton, HText, LoadingIndicator, colors } from '@/design-system';
 import { cachedNotice } from '../api';
 import { RefreshIcon } from '../components/NoticeIcons';
 import { keyOf } from '../model';
@@ -28,7 +28,6 @@ export default function NoticeDetailScreen() {
         title="공지사항"
         onBack={goBack}
         showUser={false}
-        horizontalPadding={metrics.pageGutter - 10}
         trailing={
           <BarIconButton label="새로고침" onPress={() => web.current?.reload()}>
             <RefreshIcon size={24} color={colors.text} />

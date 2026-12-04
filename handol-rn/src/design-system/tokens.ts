@@ -70,6 +70,8 @@ export const metrics = {
   logoSize: 160,
   iconSize: 24,
   buttonHeight: 44,
+  /** 누르는 칸 최소 크기. 보이는 칸이 이보다 작으면 터치 여백으로 채운다 */
+  minTouch: 44,
   topBarHeight: 56,
   bottomNavHeight: 70,
 } as const;

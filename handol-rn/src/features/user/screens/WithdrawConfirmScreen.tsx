@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  BlockingOverlay,
+  ConfirmDialog,
   AppTopBar,
   GradientScrollView,
   HandolCard,
@@ -19,7 +21,6 @@ import {
 import { useAuth } from '@/core/auth/AuthProvider';
 import { AuthCancelledError } from '@/core/auth/authRepository';
 import { useResetTo } from '@/features/auth/navigation';
-import { BlockingOverlay, ConfirmDialog } from '../components/ConfirmDialog';
 import { WithdrawActions } from '../components/WithdrawActions';
 import { userTheme } from '../theme';
 
@@ -60,7 +61,7 @@ export default function WithdrawConfirmScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppTopBar title="회원탈퇴" titleNode={<HText variant="title">회원탈퇴</HText>} onBack={() => router.back()} showUser={false} horizontalPadding={metrics.pageGutter - 10} />
+      <AppTopBar title="회원탈퇴" titleNode={<HText variant="title">회원탈퇴</HText>} backFallback="/user" showUser={false} />
       <GradientScrollView contentContainerStyle={{ paddingTop: 53, paddingBottom: spacing.xl + insets.bottom }}>
         <View style={{ paddingHorizontal: metrics.pageGutter }}>
           <FarewellCard />
