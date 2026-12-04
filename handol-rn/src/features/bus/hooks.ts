@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUserLocation } from '@/core/location/userLocation';
 import { isoDate } from '@/core/utils/dateFormatter';
 import { buildBoard, type ShuttleBoard } from './board';
@@ -8,7 +8,7 @@ import { nearestShuttleDirection } from './nearestOrigin';
 import { fetchRemoteSchedule, readScheduleCache, usableOn } from './remoteSource';
 import type { RemoteSchedule } from './remoteSchedule';
 import { BUILTIN_STOPS } from './scheduleData';
-import { chooseDirection, useChosenDirection, useShuttleClockMinute } from './store';
+import { chooseDirection, refreshShuttleClock, useChosenDirection, useShuttleClockMinute } from './store';
 
 const SCHEDULE_STALE_MS = 5 * 60_000;
 
@@ -32,6 +32,15 @@ export function useShuttleSchedule() {
     remoteQuery.data ?? (cached && usableOn(cached, todayIso, now) ? cached : null);
   const stops: ShuttleStops = useMemo(() => ({ ...BUILTIN_STOPS, ...schedule?.stops }), [schedule]);
   return { now, schedule, stops };
+}
+
+/** 새로고침: 기준 시각을 맞추고 서버 시간표도 다시 받는다. 다 받으면 끝난다(실패해도 기존 값 유지) */
+export function useRefreshShuttle(): () => Promise<void> {
+  const qc = useQueryClient();
+  return useCallback(async () => {
+    refreshShuttleClock();
+    await qc.invalidateQueries({ queryKey: ['bus', 'timetable'] });
+  }, [qc]);
 }
 
 /**

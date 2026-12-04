@@ -17,6 +17,12 @@ type Props = {
   secondary?: ErrorRetrySecondary;
 };
 
+/**
+ * 버튼 높이(10+16+10=36)는 시안대로 두고 누르는 영역만 44 로 넓힌다.
+ * 감싼 View 가 overflow hidden 이라 바깥 터치를 잘라내므로 그 View 에도 같은 hitSlop 을 준다.
+ */
+const BTN_HIT_SLOP = { top: 4, bottom: 4 };
+
 function WifiOff() {
   return <MaterialIcon name="wifiOff" size={40} color={legacyColors.textMuted} />;
 }
@@ -35,8 +41,8 @@ export function ErrorRetryView({ title, subtitle = '네트워크 상태를 확�
         {subtitle}
       </HText>
       <View style={{ height: spacing.md }} />
-      <View style={styles.btnClip}>
-        <HPressable accessibilityRole="button" onPress={onRetry} style={styles.btn} rippleColor="rgba(255,255,255,0.2)">
+      <View style={styles.btnClip} hitSlop={BTN_HIT_SLOP}>
+        <HPressable accessibilityRole="button" onPress={onRetry} style={styles.btn} hitSlop={BTN_HIT_SLOP} rippleColor="rgba(255,255,255,0.2)">
           <HText variant="caption" weight="semibold" tone="onPrimary">
             다시 시도
           </HText>

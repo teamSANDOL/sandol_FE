@@ -13,6 +13,8 @@ export function useNoticeList(isDormitory: boolean) {
       rememberNotices(page.items);
       return page;
     },
+    // 앱 복귀 때 다시 받으면 불러 둔 페이지를 전부 차례로 다시 받는다. 당겨서 새로고침은 1페이지만 받는다.
+    refetchOnWindowFocus: false,
     getNextPageParam: (last) => (last.items.length >= NOTICE_PAGE_SIZE ? last.page + 1 : undefined),
   });
 }

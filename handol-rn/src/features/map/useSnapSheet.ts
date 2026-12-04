@@ -10,6 +10,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useSharedValue,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { COVER_FRAC, minFracOf, pickSnapTarget } from './panels';
 
@@ -38,19 +39,6 @@ export function useSnapSheet({ bodyH, initialFrac, initialMaxFrac }: { bodyH: nu
   const maxFrac = useSharedValue(initialMaxFrac);
   /** 이번 드래그에서 시트가 움직였는가 (안 움직였으면 놓아도 스냅하지 않는다) */
   const moved = useSharedValue(false);
-  const [flags, setFlags] = useState<SheetFlags>({ covered: false, buttonsHidden: false });
-
-  useAnimatedReaction(
-    () => {
-      const frac = height.value / bodyH;
-      return { covered: frac > COVER_FRAC, buttonsHidden: frac > BUTTON_HIDE_FRAC };
-    },
-    (cur, prev) => {
-      if (prev && cur.covered === prev.covered && cur.buttonsHidden === prev.buttonsHidden) return;
-      runOnJS(setFlags)(cur);
-    },
-    [bodyH],
-  );
 
   const animateTo = useCallback(
     (frac: number) =>
@@ -106,7 +94,27 @@ export function useSnapSheet({ bodyH, initialFrac, initialMaxFrac }: { bodyH: nu
     [bodyH, minFrac, height, maxFrac, moved, native, locked, lockY, scrollY, scrollRef, scroll.anim],
   );
 
-  return { height, minFrac, maxFrac, animateTo, gesture, scroll, flags, currentFrac: () => height.value / bodyH };
+  return { height, minFrac, maxFrac, animateTo, gesture, scroll, currentFrac: () => height.value / bodyH };
+}
+
+/**
+ * 시트 높이가 임계(지도 덮개 · 버튼 숨김)를 넘었는지. 이 값을 쓰는 작은 컴포넌트 안에서 불러야
+ * 임계를 지날 때 지도 · 마커 · 시트 내용 전체가 다시 그려지지 않는다.
+ */
+export function useSheetFlags(height: SharedValue<number>, bodyH: number): SheetFlags {
+  const [flags, setFlags] = useState<SheetFlags>({ covered: false, buttonsHidden: false });
+  useAnimatedReaction(
+    () => {
+      const frac = height.value / bodyH;
+      return { covered: frac > COVER_FRAC, buttonsHidden: frac > BUTTON_HIDE_FRAC };
+    },
+    (cur, prev) => {
+      if (prev && cur.covered === prev.covered && cur.buttonsHidden === prev.buttonsHidden) return;
+      runOnJS(setFlags)(cur);
+    },
+    [bodyH],
+  );
+  return flags;
 }
 
 /** 시트 안 목록 하나(지금 보이는 패널)의 스크롤 상태 */

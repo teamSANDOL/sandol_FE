@@ -17,7 +17,7 @@ import { HomeBannerCarousel } from '../components/HomeBannerCarousel';
 
 const EMPTY_CLASS_MAX_ITEMS = 3;
 /** 당겨서 새로고침이 다시 불러올 홈 섹션 쿼리 (Flutter home_screen _refreshAll) */
-const HOME_QUERY_KEYS = [HOME_BANNERS_KEY, ['school_meal', 'restaurants'], ['school_meal', 'meals'], ['emptyClasses'], ['organization', 'tree']];
+const HOME_QUERY_KEYS = [HOME_BANNERS_KEY, ['school_meal', 'restaurants'], ['school_meal', 'meals'], ['emptyClasses'], ['organization', 'tree'], ['bus', 'timetable']];
 
 /** 홈 (Figma 홈_re 2890:2393) */
 export default function HomeScreen() {
@@ -88,7 +88,7 @@ export default function HomeScreen() {
         </HandolSection>
         <HandolSection title="학과/부서 조회">
           <View style={{ marginTop: 1 }}>
-            <OrganizationQuickCard onOpenAll={() => router.push('/home/organization')} />
+            <OrganizationQuickCard onOpenAll={() => router.push('/home/organization', { dangerouslySingular: true })} />
           </View>
         </HandolSection>
       </GradientScrollView>

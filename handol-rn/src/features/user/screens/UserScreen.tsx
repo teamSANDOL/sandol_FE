@@ -13,6 +13,9 @@ import { LinkRow, Section, ToggleRow } from '../components/UserRows';
 import { ensurePushPermission } from '@/features/push/pushService';
 import { useNotificationSettings } from '../hooks';
 
+/** 연타해도 같은 화면이 두 번 쌓이지 않게 한다 */
+const SINGLE = { dangerouslySingular: true } as const;
+
 /** 상단 바 아래 첫 카드까지: 시안 카드 y133 - 시안 상단 바 끝 82 (2:6112) */
 const TOP_GAP = 51;
 
@@ -98,19 +101,19 @@ export default function UserScreen() {
         </Section>
         <View style={{ height: spacing.md }} />
         <Section label="고객 지원">
-          <LinkRow icon="myNotice" label="공지사항" chevronColor={colors.border} onPress={() => router.push('/user/announcements')} />
-          <LinkRow icon="myFaq" label="자주 묻는 질문" chevronColor={colors.border} onPress={() => router.push('/user/faq')} />
+          <LinkRow icon="myNotice" label="공지사항" chevronColor={colors.border} onPress={() => router.push('/user/announcements', SINGLE)} />
+          <LinkRow icon="myFaq" label="자주 묻는 질문" chevronColor={colors.border} onPress={() => router.push('/user/faq', SINGLE)} />
           <LinkRow icon="myInquiry" label="1:1 문의" chevronColor={colors.border} onPress={showComingSoon} />
-          <LinkRow icon="myInfo" label="서비스 안내" chevronColor={colors.border} onPress={() => router.push('/user/guide')} />
+          <LinkRow icon="myInfo" label="서비스 안내" chevronColor={colors.border} onPress={() => router.push('/user/guide', SINGLE)} />
         </Section>
         <View style={{ height: spacing.md }} />
         <Section label="기타">
-          <LinkRow icon="myTerms" label="약관 및 정책" chevronColor={colors.text20} onPress={() => router.push('/user/policy/terms')} />
-          <LinkRow icon="myTerms" label="개인정보처리방침" chevronColor={colors.text20} onPress={() => router.push('/user/policy/privacy')} />
-          <LinkRow icon="myTerms" label="개인정보 국외 이전 안내" chevronColor={colors.text20} onPress={() => router.push('/user/policy/overseas-transfer')} />
+          <LinkRow icon="myTerms" label="약관 및 정책" chevronColor={colors.text20} onPress={() => router.push('/user/policy/terms', SINGLE)} />
+          <LinkRow icon="myTerms" label="개인정보처리방침" chevronColor={colors.text20} onPress={() => router.push('/user/policy/privacy', SINGLE)} />
+          <LinkRow icon="myTerms" label="개인정보 국외 이전 안내" chevronColor={colors.text20} onPress={() => router.push('/user/policy/overseas-transfer', SINGLE)} />
           <LinkRow icon="myVersion" label="앱 버전" trailingText={versionLabel(version)} />
           {/* 비로그인(게스트)에게는 지울 계정이 없다. */}
-          {session && <LinkRow icon="myLeave" label="회원탈퇴" danger chevronColor={colors.text20} onPress={() => router.push('/user/withdraw')} />}
+          {session && <LinkRow icon="myLeave" label="회원탈퇴" danger chevronColor={colors.text20} onPress={() => router.push('/user/withdraw', SINGLE)} />}
         </Section>
       </GradientScrollView>
       <ConfirmDialog

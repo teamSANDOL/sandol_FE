@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useScrollToTop } from 'expo-router';
 import { HText, LoadingIndicator, colors, metrics, spacing } from '@/design-system';
 import { isNewNotice, keyOf, newCutoff, type Notice } from '../model';
 import { toggleBookmark, useBookmarks, useSeen } from '../storage';
@@ -32,13 +32,15 @@ export function NoticeList({
   scrollResetKey?: string;
 }) {
   const listRef = useRef<FlatList<Notice>>(null);
+  // 공지 탭을 다시 누르면 맨 위로
+  useScrollToTop(listRef);
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [scrollResetKey]);
   const bookmarks = useBookmarks();
   const seen = useSeen();
   const cutoff = newCutoff();
-  const open = useCallback((n: Notice) => router.push({ pathname: '/notice/detail', params: { id: keyOf(n) } }), []);
+  const open = useCallback((n: Notice) => router.push({ pathname: '/notice/detail', params: { id: keyOf(n) } }, { dangerouslySingular: true }), []);
 
   return (
     <FlatList
@@ -46,6 +48,9 @@ export function NoticeList({
       data={items}
       keyExtractor={keyOf}
       contentContainerStyle={styles.content}
+      // 검색 중에도 카드·북마크가 첫 탭에 눌리고, 스크롤하면 키보드가 내려간다
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       ItemSeparatorComponent={Gap}
       ListHeaderComponent={<SummaryRow total={total} />}
       ListEmptyComponent={
