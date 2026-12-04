@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { HText, LoadingIndicator, colors, metrics, spacing } from '@/design-system';
@@ -19,6 +19,7 @@ export function NoticeList({
   onRefresh,
   isRefreshing = false,
   emptyText = '공지사항이 없습니다.',
+  scrollResetKey,
 }: {
   items: Notice[];
   total: number;
@@ -27,7 +28,13 @@ export function NoticeList({
   onRefresh?: () => void;
   isRefreshing?: boolean;
   emptyText?: string;
+  /** 이 값이 바뀌면 목록을 맨 위로 올린다(분류 전환) */
+  scrollResetKey?: string;
 }) {
+  const listRef = useRef<FlatList<Notice>>(null);
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [scrollResetKey]);
   const bookmarks = useBookmarks();
   const seen = useSeen();
   const cutoff = newCutoff();
@@ -35,13 +42,15 @@ export function NoticeList({
 
   return (
     <FlatList
+      ref={listRef}
       data={items}
       keyExtractor={keyOf}
       contentContainerStyle={styles.content}
       ItemSeparatorComponent={Gap}
       ListHeaderComponent={<SummaryRow total={total} />}
       ListEmptyComponent={
-        <HText variant="caption" tone="muted" style={styles.empty}>
+        // 더 불러오는 중이면 '없음' 대신 아래 진행 표시만 보인다
+        isLoadingMore ? undefined : <HText variant="caption" tone="muted" style={styles.empty}>
           {emptyText}
         </HText>
       }

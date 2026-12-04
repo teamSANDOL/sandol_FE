@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, View } from 'react-native';
 import * as Application from 'expo-application';
 import { router } from 'expo-router';
@@ -29,6 +29,8 @@ export default function UserScreen() {
   const [busy, setBusy] = useState(false);
   const version = Application.nativeApplicationVersion;
   const resetTo = useResetTo();
+  /** 다이얼로그가 사라지는 동안의 연타로 로그아웃이 두 번 가지 않게 한다 */
+  const loggingOut = useRef(false);
 
   const handlePush = async (on: boolean) => {
     if (!on) return setSetting('push', false);
@@ -45,6 +47,8 @@ export default function UserScreen() {
   };
 
   const handleLogout = async () => {
+    if (loggingOut.current) return;
+    loggingOut.current = true;
     setConfirming(false);
     setBusy(true);
     try {
@@ -53,6 +57,7 @@ export default function UserScreen() {
     } catch {
       showToast('로그아웃에 실패했습니다', TOAST_LONG_MS);
     } finally {
+      loggingOut.current = false;
       setBusy(false);
     }
   };

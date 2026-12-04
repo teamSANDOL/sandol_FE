@@ -54,8 +54,11 @@ export function useSnapSheet({ bodyH, initialFrac, initialMaxFrac }: { bodyH: nu
 
   const animateTo = useCallback(
     (frac: number) =>
-      new Promise<void>((resolve) => {
-        height.value = withTiming(frac * bodyH, { duration: SHEET_ANIM_MS, easing: SHEET_EASING }, () => runOnJS(resolve)());
+      // 끝까지 갔으면 true, 드래그나 다른 이동에 끊기면 false
+      new Promise<boolean>((resolve) => {
+        height.value = withTiming(frac * bodyH, { duration: SHEET_ANIM_MS, easing: SHEET_EASING }, (finished) =>
+          runOnJS(resolve)(finished === true),
+        );
       }),
     [height, bodyH],
   );
