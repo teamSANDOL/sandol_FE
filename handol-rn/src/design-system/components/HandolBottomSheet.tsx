@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { cancelAnimation, Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useHardwareBack } from '@/core/hooks/useHardwareBack';
 import { colors, radius } from '../tokens';
 
 type Props = {
@@ -128,14 +129,10 @@ function SheetLayer({ visible, onClose, children, backgroundColor = colors.backg
     transform: [{ translateY: (1 - progress.value) * (height.value || FALLBACK_HEIGHT) }],
   }));
 
-  useEffect(() => {
-    if (!visible) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
-      return true;
-    });
-    return () => sub.remove();
-  }, [visible, onClose]);
+  useHardwareBack(() => {
+    onClose();
+    return true;
+  }, visible);
 
   if (!isMounted) return null;
   return (

@@ -1,11 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { ErrorRetryView, HPressable, HText, Icon, LoadingIndicator, RemoteImage, colors, metrics, radius, spacing } from '@/design-system';
+import { ErrorRetryView, HandolIconButton, HPressable, HText, Icon, LoadingIndicator, RemoteImage, colors, metrics, radius, spacing } from '@/design-system';
 import { keepAll } from '@/core/utils/keepAll';
 import { MaterialIcon } from '@/features/empty_class/components/MaterialIcon';
 import { TUK_CATEGORIES, tukCategoryInfo, tukIconOf, tukMatches, useTukPlaces, type TukCategory, type TukPlace } from '../tukWorld';
 import { MapColors } from '../theme';
 import { FacilityTile, MapButton } from './MapCommon';
 import { SheetScrollView } from './SheetScrollView';
+
+/** 제목 줄 높이 22 (Figma 2:5720). 뒤로 버튼은 시안에 없는 기능 진입점이라 누르는 칸만 44 로 넓힌다. */
+const BACK_W = 32;
+const BACK_H = 22;
 
 const content = { paddingHorizontal: metrics.pageGutter, paddingTop: 8.5, paddingBottom: spacing.xl } as const;
 
@@ -139,13 +143,11 @@ export function TukPlaceDetail({
   return (
     <SheetScrollView nestedScrollEnabled contentContainerStyle={content} showsVerticalScrollIndicator={false}>
       <View style={styles.detailTitle}>
-        <HPressable accessibilityRole="button" accessibilityLabel="뒤로" hitSlop={10} borderless onPress={onBack} style={styles.back}>
-          <Icon name="backArrow" />
-        </HPressable>
+        <HandolIconButton label="뒤로" onPress={onBack} width={BACK_W} height={BACK_H} style={styles.back} icon={<Icon name="backArrow" />} />
         <HText variant="headline" weight="bold" numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>
           {place.name}
         </HText>
-        <View style={{ width: 32 }} />
+        <View style={{ width: BACK_W }} />
       </View>
       <View style={{ height: 16.5 }} />
       {place.imageUrls.length > 0 ? (
@@ -211,8 +213,7 @@ const styles = StyleSheet.create({
   rowClip: { borderRadius: radius.md, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center' },
   thumbFallback: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: MapColors.tile },
-  // 제목 줄 높이 22 (Figma 2:5720). 뒤로 버튼은 시안에 없는 기능 진입점이라 hitSlop 으로 넓힌다.
-  back: { width: 32, height: 22, justifyContent: 'center' },
+  back: { alignItems: 'flex-start' },
   detailTitle: { flexDirection: 'row', alignItems: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center' },
   divider: { height: 1, backgroundColor: MapColors.line },

@@ -42,7 +42,7 @@ function SupportFrame({ title, query, children }: { title: string; query: QueryS
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <AppTopBar title={title} titleNode={<HText variant="title">{title}</HText>} onBack={() => router.back()} showUser={false} horizontalPadding={metrics.pageGutter - 10} />
+      <AppTopBar title={title} titleNode={<HText variant="title">{title}</HText>} backFallback="/user" showUser={false} />
       {query.data !== undefined ? (
         <GradientScrollView contentContainerStyle={{ paddingHorizontal: metrics.pageGutter, paddingTop: spacing.md, paddingBottom: spacing.xl + insets.bottom, gap: spacing.md }}>
           {children()}

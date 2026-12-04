@@ -54,8 +54,6 @@ export default function BusScreen() {
         title="셔틀버스"
         titleNode={<HText variant="title">셔틀버스</HText>}
         onBack={() => router.navigate('/(tabs)/home')}
-        // 뒤로가기 버튼(44) 안의 아이콘(24)이 본문 여백(33)에 맞게
-        horizontalPadding={metrics.pageGutter - 10}
       />
       <GradientScrollView
         onRefresh={refresh}

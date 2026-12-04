@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Chevron, HPressable, HText, colors, radius, spacing } from '@/design-system';
+import { Chevron, HPressable, HText, colors, pressedDim, radius, spacing, touchPadFor } from '@/design-system';
 import type { ShuttleDayType, ShuttleTimetable } from '../model';
 import { dayLabel, footerText, isPastEntry } from '../timetableView';
 import { TimetableCard } from './TimetableCard';
 
-/** 글자 x20 (Figma 2:4807) 에서 테두리 1 을 뺀 값 */
+/** '지난 시간 보기' 줄 345x28 (Figma 2:4806) */
+const TOGGLE_HEIGHT = 28;
+const TOGGLE_TOUCH_PAD = touchPadFor(TOGGLE_HEIGHT);
+/** 글자 x20 (2:4807) 에서 테두리 1 을 뺀 값 */
 const TOGGLE_PAD_LEFT = 19;
 /**
  * 셰브런(9x16 을 돌려 16x9 로 보임, 2:4808)의 보이는 오른쪽 끝이 줄 끝에서 13.
@@ -66,15 +69,19 @@ export function TimetableSection({ cards, now, dayType, needsReview }: Props) {
 
 /** 접어 둔 지난 시간을 펼치고 접는 줄 (2905:1921) */
 function PastToggle({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {
+  // 보이는 줄은 28 이고, 위아래 터치 여백을 겹쳐 둘레 간격은 그대로 둔 채 누르는 칸만 44 로 넓힌다.
+  // 터치 여백까지 물결이 번지지 않게 물결 대신 눌린 동안 줄만 옅게 한다.
   return (
-    <View style={styles.toggleClip}>
-      <HPressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} style={styles.toggle}>
-        <HText variant="caption" style={{ flex: 1 }}>
-          {expanded ? '지난 시간 접기' : '지난 시간 보기'}
-        </HText>
-        <Chevron direction={expanded ? 'up' : 'down'} color={colors.text} />
-      </HPressable>
-    </View>
+    <HPressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onPress} rippleColor={colors.transparent} style={styles.toggleTouch}>
+      {({ pressed }) => (
+        <View style={[styles.toggle, pressedDim(pressed)]}>
+          <HText variant="caption" style={{ flex: 1 }}>
+            {expanded ? '지난 시간 접기' : '지난 시간 보기'}
+          </HText>
+          <Chevron direction={expanded ? 'up' : 'down'} color={colors.text} />
+        </View>
+      )}
+    </HPressable>
   );
 }
 
@@ -88,12 +95,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  toggleClip: {
+  toggleTouch: { paddingVertical: TOGGLE_TOUCH_PAD, marginVertical: -TOGGLE_TOUCH_PAD },
+  toggle: {
+    minHeight: TOGGLE_HEIGHT,
+    paddingLeft: TOGGLE_PAD_LEFT,
+    paddingRight: TOGGLE_PAD_RIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
     borderRadius: radius.md,
-    overflow: 'hidden',
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.background,
   },
-  toggle: { minHeight: 28, paddingLeft: TOGGLE_PAD_LEFT, paddingRight: TOGGLE_PAD_RIGHT, flexDirection: 'row', alignItems: 'center' },
 });

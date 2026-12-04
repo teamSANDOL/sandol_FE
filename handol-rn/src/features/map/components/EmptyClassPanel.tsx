@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import {
   ErrorRetryView,
+  HandolIconButton,
   HPressable,
   HText,
   Icon,
@@ -31,6 +32,10 @@ interface Props {
   onBack: () => void;
   onBuildingPress: (b: EmptyClass) => void;
 }
+
+/** 뒤로 버튼은 시안에 없는 기능 진입점. 제목 줄 높이 22 를 넘지 않게 두고 눌리는 영역만 44 로 넓힌다. */
+const BACK_W = 32;
+const BACK_H = 22;
 
 const SORT_OPTIONS: PopupOption<RoomSort>[] = (['building', 'count'] as const).map((s) => ({ label: ROOM_SORT_LABEL[s], value: s }));
 const PERIOD_OPTIONS: PopupOption<ClassPeriod>[] = [
@@ -68,9 +73,7 @@ export function EmptyClassPanel({ focusBuilding, onBack, onBuildingPress }: Prop
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           <View style={styles.titleRow}>
-            <HPressable accessibilityRole="button" accessibilityLabel="뒤로" hitSlop={10} borderless onPress={onBack} style={styles.back}>
-              <Icon name="backArrow" />
-            </HPressable>
+            <HandolIconButton label="뒤로" onPress={onBack} width={BACK_W} height={BACK_H} style={styles.back} icon={<Icon name="backArrow" />} />
             <HText variant="headline" weight="bold">
               빈 강의실 현황
             </HText>
@@ -234,8 +237,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: metrics.pageGutter, paddingTop: 37, paddingBottom: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'flex-end' },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
-  // 뒤로 버튼은 시안에 없는 기능 진입점. 제목 줄 높이 22 를 넘지 않게 두고 눌리는 영역만 hitSlop 으로 넓힌다.
-  back: { width: 32, height: 22, justifyContent: 'center' },
+  back: { alignItems: 'flex-start' },
   legend: { flexDirection: 'row', alignItems: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', marginRight: 20 },
   loading: { padding: spacing.xl, alignItems: 'center' },

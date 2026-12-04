@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { useFocusEffect } from 'expo-router';
 import { NaverMapView, type NaverMapViewRef } from '@mj-studio/react-native-naver-map';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, metrics, spacing } from '@/design-system';
 import { env } from '@/core/env';
+import { useHardwareBack } from '@/core/hooks/useHardwareBack';
 import { fetchUserLocation } from '@/core/location/userLocation';
 import { useEmptyClasses } from '@/features/empty_class/hooks';
 import type { EmptyClass } from '@/features/empty_class/model';
@@ -72,7 +72,8 @@ function MapBody({ bodyH }: { bodyH: number }) {
   const tuk = useTukPlaces(state.isTuk || (searchFocused && search.trim().length > 0));
   const places = tuk.data ?? [];
 
-  useBackHandler(state.back);
+  // 시스템 뒤로가기: 첫 시트가 아니면 시트 단계를 한 칸 되돌리고, 첫 시트에서는 셸(홈 탭 복귀)에 맡긴다.
+  useHardwareBack(state.back);
   useFocusRequest(buildings, state.openEmptyClass);
 
   const goToMyLocation = async () => {
@@ -178,20 +179,6 @@ function MapBody({ bodyH }: { bodyH: number }) {
         </View>
       ) : null}
     </>
-  );
-}
-
-/** 시스템 뒤로가기: 첫 시트가 아니면 시트 단계를 한 칸 되돌리고, 첫 시트에서는 셸(홈 탭 복귀)에 맡긴다. */
-function useBackHandler(back: () => boolean): void {
-  const backRef = useRef(back);
-  useEffect(() => {
-    backRef.current = back;
-  });
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => backRef.current());
-      return () => sub.remove();
-    }, []),
   );
 }
 

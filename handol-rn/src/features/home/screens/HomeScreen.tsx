@@ -44,6 +44,7 @@ export default function HomeScreen() {
       <AppTopBar
         title="한돌이"
         titleNode={<Icon name="logo" width={68} height={39.45} accessibilityLabel="한돌이" />}
+        onBack={null}
         backgroundColor={colors.background}
         // 로고를 본문 여백(33)에 맞춘다. 뒤로가기 없는 바는 앞에 12를 더 둔다.
         horizontalPadding={metrics.pageGutter - 12}

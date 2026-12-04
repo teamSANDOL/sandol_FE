@@ -1,9 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 import { formatDate } from '@/core/utils/dateFormatter';
-import { HPressable, HText, HandolCard, colors, spacing } from '@/design-system';
+import { HandolIconButton, HText, HandolCard, colors, spacing } from '@/design-system';
 import { titleWithoutAuthor, type Notice } from '../model';
 import { noticeColors } from '../theme';
 import { BookmarkBorderIcon, BookmarkIcon, ChevronRightIcon } from './NoticeIcons';
+
+/** 저장 아이콘 20 (누르는 칸은 HandolIconButton 이 44 로 넓힌다) */
+const BOOKMARK_SIZE = 20;
 
 /** wide: NEW 는 좌우 여백 11, 부서 배지는 7 (Figma 2:6101) */
 function Badge({ label, color, wide = false }: { label: string; color: string; wide?: boolean }) {
@@ -43,16 +46,13 @@ export function NoticeCard({
           </View>
           {isNew && <Badge label="NEW" color={noticeColors.badgeNew} wide />}
         </View>
-        <HPressable
-          accessibilityRole="button"
-          accessibilityLabel={isSaved ? '저장 해제' : '저장'}
+        <HandolIconButton
+          label={isSaved ? '저장 해제' : '저장'}
           onPress={onToggleSaved}
-          borderless
-          hitSlop={10}
+          size={BOOKMARK_SIZE}
           style={styles.bookmark}
-        >
-          {isSaved ? <BookmarkIcon size={20} color={colors.primary} /> : <BookmarkBorderIcon size={20} />}
-        </HPressable>
+          icon={isSaved ? <BookmarkIcon size={BOOKMARK_SIZE} color={colors.primary} /> : <BookmarkBorderIcon size={BOOKMARK_SIZE} />}
+        />
       </View>
       <View style={styles.titleRow}>
         <HText variant="caption" weight="bold" keepAll numberOfLines={2} style={styles.title}>
@@ -75,8 +75,8 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 30 },
   badgeWide: { paddingHorizontal: 11 },
-  // 아이콘 20 은 오른쪽 끝에 붙고(글리프 여백 4), 누르는 칸은 hitSlop 으로 넓힌다
-  bookmark: { width: 20, height: 20, marginRight: -4, alignItems: 'center', justifyContent: 'center' },
+  // 아이콘 20 은 오른쪽 끝에 붙는다(글리프 여백 4)
+  bookmark: { marginRight: -4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
   title: { flex: 1, color: colors.text, lineHeight: 22, letterSpacing: -1, marginRight: 12 },
   /** 12/16, 자간 -0.55, 굵기 기본 */

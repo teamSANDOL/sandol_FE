@@ -88,7 +88,6 @@ export default function NoticeScreen() {
         titleNode={<HText variant="title">공지사항</HText>}
         onBack={() => router.navigate('/home')}
         backgroundColor={colors.transparent}
-        horizontalPadding={metrics.pageGutter - 10}
       />
       <View style={styles.search}>
         <SearchBox value={query} onChange={setQuery} />

@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { HandolCard, HText, HPressable, metrics, spacing } from '@/design-system';
+import { HandolCard, HandolTextButton, HText, metrics, spacing, tones, touchHitSlopY, typography } from '@/design-system';
 import { timeLabel } from '../model';
 import { segmentName } from '../nextShuttle';
 import { isSegment } from '../model';
 import type { ShuttleConnection } from '../transfer';
+
+/** '이전 버스도 보기' 는 보이는 줄 높이(글자 + 위아래 8)를 두고 누르는 칸만 44 로 넓힌다 */
+const TOGGLE_HIT_SLOP = touchHitSlopY((typography.body.lineHeight ?? 0) + spacing.sm * 2);
 
 const rowText = (c: ShuttleConnection): string => {
   const tag = c.tight ? ' (빠듯함)' : isSegment(c.first) ? ` (${segmentName(c.first)})` : '';
@@ -33,11 +36,17 @@ export function TransferCard({ school, connections }: { school: string; connecti
           </HText>
         ))}
         {hasTighter ? (
-          <HPressable accessibilityRole="button" onPress={() => setShowTighter((v) => !v)} style={{ paddingVertical: spacing.sm }}>
-            <HText tone="accent" weight="medium">
-              {showTighter ? '이전 버스 숨기기' : '이전 버스도 보기'}
-            </HText>
-          </HPressable>
+          <HandolTextButton
+            label={showTighter ? '이전 버스 숨기기' : '이전 버스도 보기'}
+            onPress={() => setShowTighter((v) => !v)}
+            color={tones.accent}
+            weight="medium"
+            variant="body"
+            trailing={null}
+            minHeight={0}
+            hitSlop={TOGGLE_HIT_SLOP}
+            style={{ paddingVertical: spacing.sm }}
+          />
         ) : null}
         <HText variant="caption" tone="inactive" keepAll>
           환승 시간은 교통 상황에 따라 달라질 수 있어요
