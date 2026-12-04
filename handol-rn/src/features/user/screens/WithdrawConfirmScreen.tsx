@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,8 +43,12 @@ export default function WithdrawConfirmScreen() {
   const [failed, setFailed] = useState(false);
   const [guide, setGuide] = useState(false);
   const resetTo = useResetTo();
+  /** 상태 갱신(busy)이 그려지기 전의 연타까지 막는다: 계정 삭제 요청은 한 번만 */
+  const inFlight = useRef(false);
 
   const handleDelete = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     try {
       await deleteAccount();
@@ -55,6 +59,7 @@ export default function WithdrawConfirmScreen() {
       if (e instanceof AuthCancelledError) showToast('탈퇴가 완료되지 않았습니다', TOAST_LONG_MS);
       else setFailed(true);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };

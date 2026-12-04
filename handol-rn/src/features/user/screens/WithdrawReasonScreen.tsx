@@ -49,7 +49,7 @@ export default function WithdrawReasonScreen() {
         <WithdrawActions
           confirmLabel="다음 단계로"
           onContinue={goBack}
-          onConfirm={selected === null ? undefined : () => router.push('/user/withdraw/confirm')}
+          onConfirm={selected === null ? undefined : () => router.push('/user/withdraw/confirm', { dangerouslySingular: true })}
         />
       </GradientScrollView>
     </View>

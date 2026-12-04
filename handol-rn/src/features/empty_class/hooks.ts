@@ -18,6 +18,8 @@ export function useEmptyClasses() {
     queryKey: key,
     queryFn: () => fetchEmptyClasses(q),
     placeholderData: keepPreviousData,
+    // 앱 복귀 때 다시 받으면 홈 카드가 흐려졌다 돌아온다(권한 창·제어 센터에서도). 당겨서 새로고침으로 충분하다.
+    refetchOnWindowFocus: false,
   });
 }
 

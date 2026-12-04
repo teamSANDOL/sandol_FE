@@ -35,6 +35,8 @@ const TITLE_GAP = 21;
 export default function OrganizationTreeScreen() {
   const [query, setQuery] = useState('');
   const tree = useOrganizationTree();
+  /** 당겨서 새로고침 중일 때만 스피너를 돌린다(들어올 때의 배경 재요청에는 띄우지 않는다) */
+  const [pulling, setPulling] = useState(false);
   const q = query.trim();
 
   return (
@@ -47,8 +49,11 @@ export default function OrganizationTreeScreen() {
       <GradientScrollView
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
-        onRefresh={() => void tree.refetch()}
-        isRefreshing={tree.isRefetching}
+        onRefresh={() => {
+          setPulling(true);
+          void tree.refetch().finally(() => setPulling(false));
+        }}
+        isRefreshing={pulling}
         contentContainerStyle={styles.content}
       >
         <SearchField value={query} onChange={setQuery} />
