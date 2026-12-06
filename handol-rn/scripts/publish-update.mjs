@@ -30,6 +30,8 @@ const config = JSON.parse(run('npx expo config --json --type public'));
 const rv = typeof config.runtimeVersion === 'string' ? config.runtimeVersion
   : config.runtimeVersion?.policy === 'appVersion' ? config.version : null;
 if (!rv) throw new Error('runtimeVersion 정책이 appVersion 또는 문자열이어야 합니다');
+// 매니페스트의 extra 가 앱 설정을 덮으므로, .env(저장소 루트)가 없으면 지도가 꺼진 번들이 나간다(0.3.28+ota.1 사고)
+if (!config.extra?.naverMapEnabled) throw new Error('NAVER_MAP_CLIENT_ID 가 없습니다: 저장소 루트 .env 를 확인합니다');
 // OTA 순번은 src/core/otaUpdate.ts 의 OTA_REVISION 이 원본이다. 표기: <앱 버전>+ota.<순번>
 const otaRevision = Number(fs.readFileSync(path.join(ROOT, 'src/core/otaUpdate.ts'), 'utf8').match(/OTA_REVISION = (\d+)/)?.[1]);
 if (!otaRevision) throw new Error('src/core/otaUpdate.ts 의 OTA_REVISION 을 1 이상으로 올린 뒤 배포합니다');
