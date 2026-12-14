@@ -11,11 +11,16 @@ export function NextBusCard({ next, onRefresh }: { next: NextShuttle; onRefresh:
           다음 버스
         </HText>
         <View style={{ flex: 1 }} />
-        <View style={styles.dot} />
-        <View style={{ width: spacing.xs }} />
-        <HText weight="bold" tone="onPrimary">
-          실시간
-        </HText>
+        {/* 확인 불가면 실시간 표시를 빼고 머리글만 둔다 */}
+        {next.status !== 'unavailable' ? (
+          <>
+            <View style={styles.dot} />
+            <View style={{ width: spacing.xs }} />
+            <HText weight="bold" tone="onPrimary">
+              실시간
+            </HText>
+          </>
+        ) : null}
       </View>
       <View style={styles.body}>
         <Icon name="busNext" />

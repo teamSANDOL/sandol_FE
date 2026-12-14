@@ -6,13 +6,16 @@ import { buildBoard, type ShuttleBoard } from './board';
 import { reversedDirection, type ShuttleDirection, type ShuttleStops } from './model';
 import { nearestShuttleDirection } from './nearestOrigin';
 import { fetchRemoteSchedule, readScheduleCache, usableOn } from './remoteSource';
-import type { RemoteSchedule } from './remoteSchedule';
+import { inPeriod, type RemoteSchedule } from './remoteSchedule';
 import { BUILTIN_STOPS } from './scheduleData';
 import { chooseDirection, refreshShuttleClock, useChosenDirection, useShuttleClockMinute } from './store';
 
 const SCHEDULE_STALE_MS = 5 * 60_000;
 
-/** 기준 시각 + 서버 시간표(없으면 null → 내장) + 정류장. 대체 순서: 서버 → 기기 캐시 → 내장 */
+/**
+ * 기준 시각 + 서버 시간표(없으면 null → 내장) + 정류장. 대체 순서: 서버 → 기기 캐시 → 내장.
+ * 오늘이 운행 기간(valid_from ~ valid_to) 밖인 서버 · 캐시 시간표는 쓰지 않는다.
+ */
 export function useShuttleSchedule() {
   const minute = useShuttleClockMinute();
   const now = useMemo(() => new Date(minute), [minute]); // KST 벽시계 (getUTC*)
@@ -28,8 +31,9 @@ export function useShuttleSchedule() {
     retry: false,
   });
 
+  const remote = remoteQuery.data ?? null;
   const schedule: RemoteSchedule | null =
-    remoteQuery.data ?? (cached && usableOn(cached, todayIso, now) ? cached : null);
+    (remote && inPeriod(remote, todayIso) ? remote : null) ?? (cached && usableOn(cached, todayIso, now) ? cached : null);
   const stops: ShuttleStops = useMemo(() => ({ ...BUILTIN_STOPS, ...schedule?.stops }), [schedule]);
   return { now, schedule, stops };
 }

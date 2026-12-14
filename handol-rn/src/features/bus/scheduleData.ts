@@ -10,9 +10,15 @@ import {
 
 /**
  * 내장 시간표 (Flutter shuttle_schedule_data.dart). 서버도 기기 캐시도 못 쓸 때의 대체 경로다.
- * 2026-2학기(9.1 ~ 12.22) 학교 공지 이미지 기준. 학기마다 수동 갱신 필요.
+ * 2026-2학기(9.1 ~ 12.22) 학교 공지 이미지 기준. 학기마다 수동 갱신 필요(BUILTIN_PERIOD 포함).
  * - 노선1(정왕역↔본교): 평일 전용 / 노선2(제2캠퍼스): 평일 · 토요일, 일 · 공휴일 미운행
  */
+
+/** 내장 시간표 운행 기간 (YYYY-MM-DD, 양 끝 포함). 밖이면 내장 시간표를 오늘 시간표로 쓰지 않는다 */
+export const BUILTIN_PERIOD = { from: '2026-09-01', to: '2026-12-22' } as const;
+
+/** isoDay 가 내장 시간표 운행 기간 안인지 */
+export const builtinCovers = (isoDay: string): boolean => isoDay >= BUILTIN_PERIOD.from && isoDay <= BUILTIN_PERIOD.to;
 
 /** 서버 stops 를 못 받을 때 쓰는 정류장. 키는 서버 정류장 id */
 export const BUILTIN_STOPS: ShuttleStops = {
