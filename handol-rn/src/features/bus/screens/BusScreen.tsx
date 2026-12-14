@@ -89,6 +89,7 @@ export default function BusScreen() {
           now={now}
           dayType={dayTypeOf(now)}
           needsReview={needsReview}
+          unavailable={next.status === 'unavailable'}
           cards={[
             { title: routeTitle(direction, stops), timetable },
             { title: routeTitle(reversed, stops), timetable: reversedTimetable },

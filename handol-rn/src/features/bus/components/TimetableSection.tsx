@@ -25,6 +25,8 @@ type Props = {
   dayType: ShuttleDayType;
   /** 서버가 최신 시간표 검증에 실패해 직전 정상본을 주는 중인지 */
   needsReview: boolean;
+  /** 운행 기간 안 시간표가 없어 확인 불가인지 */
+  unavailable?: boolean;
 };
 
 /**
@@ -32,7 +34,7 @@ type Props = {
  * '전체 시간표' 제목 + 요일 배지, '지난 시간 보기' 접기 줄, 방향마다 시간표 카드, 맨 아래 안내문.
  * 다 지나간 줄은 접어 두어 지금 시각 이후부터 보인다. 지난 시간 펼침은 모든 카드가 함께 따른다.
  */
-export function TimetableSection({ cards, now, dayType, needsReview }: Props) {
+export function TimetableSection({ cards, now, dayType, needsReview, unavailable = false }: Props) {
   const [showPast, setShowPast] = useState(false);
   const nowMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
   const hasPast = cards.some((c) => (c.timetable?.entries ?? []).some((e) => isPastEntry(e, nowMinutes)));
@@ -55,7 +57,7 @@ export function TimetableSection({ cards, now, dayType, needsReview }: Props) {
       ) : null}
       {cards.map((c) => (
         <View key={c.title} style={{ marginTop: 20 }}>
-          <TimetableCard title={c.title} timetable={c.timetable} nowMinutes={nowMinutes} showPast={showPast} />
+          <TimetableCard title={c.title} timetable={c.timetable} nowMinutes={nowMinutes} showPast={showPast} unavailable={unavailable} />
         </View>
       ))}
       {/* 마지막 카드 → 안내문 (Figma 2:4810 아래 1083 → 2:4809 1101) */}

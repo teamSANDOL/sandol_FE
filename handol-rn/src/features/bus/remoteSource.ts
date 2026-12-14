@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, ApiError } from '@/core/api/client';
 import { dayTypeOf } from './scheduleData';
-import { parseRemoteSchedule, type RemoteSchedule } from './remoteSchedule';
+import { inPeriod, parseRemoteSchedule, type RemoteSchedule } from './remoteSchedule';
 
 export const CACHE_KEY = 'bus.shuttle_timetable';
 
@@ -16,11 +16,11 @@ export async function readScheduleCache(): Promise<RemoteSchedule | null> {
 }
 
 /**
- * 서버를 못 받을 때 cached 를 today 에 써도 되는지. 같은 날이면 그대로,
- * 다른 날이면 앱 공휴일 목록으로 본 오늘 요일 구분이 같을 때만 쓴다. (today = KST 벽시계 Date)
- * ponytail: 오프라인이 학기 경계를 넘기면 지난 학기 캐시가 남는다. valid_from/valid_to 는 다시 보지 않는다.
+ * 서버를 못 받을 때 cached 를 today 에 써도 되는지. 오늘이 운행 기간(valid_from ~ valid_to) 밖이면 쓰지 않는다.
+ * 기간 안에서 같은 날이면 그대로, 다른 날이면 앱 공휴일 목록으로 본 오늘 요일 구분이 같을 때만 쓴다. (today = KST 벽시계 Date)
  */
 export function usableOn(cached: RemoteSchedule, todayIso: string, today: Date): boolean {
+  if (!inPeriod(cached, todayIso)) return false;
   return cached.date === todayIso || cached.dayType === dayTypeOf(today);
 }
 

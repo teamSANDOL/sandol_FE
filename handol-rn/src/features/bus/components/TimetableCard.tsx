@@ -8,10 +8,12 @@ type Props = {
   timetable: ShuttleTimetable | null;
   nowMinutes: number;
   showPast: boolean;
+  /** 오늘 시간표를 확인할 수 없음(운행 기간 밖). 빈 카드 문구만 바꾼다 */
+  unavailable?: boolean;
 };
 
 /** 한 방향의 시간표 카드 (2905:2249 · 2905:2320). 시간 줄마다 버스 아이콘, 다음 출발 · 수시 운행 · 막차는 오른쪽 배지 */
-export function TimetableCard({ title, timetable, nowMinutes, showPast }: Props) {
+export function TimetableCard({ title, timetable, nowMinutes, showPast, unavailable = false }: Props) {
   const entries = timetable?.entries ?? [];
   // 다음 버스 카드와 같은 기준: 지금 이후 첫 정시편
   const next = entries.find((e) => !isSegment(e) && e.start >= nowMinutes);
@@ -29,7 +31,7 @@ export function TimetableCard({ title, timetable, nowMinutes, showPast }: Props)
       </View>
       <View style={{ gap: 12, marginTop: 16 }}>
       {entries.length === 0 ? (
-        <CenteredNote text="오늘은 셔틀을 운행하지 않아요" />
+        <CenteredNote text={unavailable ? '오늘 시간표를 확인할 수 없어요' : '오늘은 셔틀을 운행하지 않아요'} />
       ) : (
         <>
           {shown.map((e) => (

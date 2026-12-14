@@ -15,6 +15,9 @@ export interface RemoteSchedule {
   /** 응답이 가리키는 날짜 (YYYY-MM-DD, KST) */
   date: string;
   dayType: ShuttleDayType;
+  /** 운행 기간 (YYYY-MM-DD, 양 끝 포함). null 이면 그쪽 경계 없음(상시) */
+  validFrom: string | null;
+  validTo: string | null;
   /** 시간표 내용 해시. 날짜와 무관하다 (If-None-Match) */
   version: string;
   /** 최신 파싱이 검증에 실패해 직전 정상본을 내보내는 중인지 */
@@ -31,6 +34,7 @@ const asList = (v: unknown): Json[] => {
 };
 const optNumber = (v: unknown): number | null => (typeof v === 'number' ? v : null);
 const optString = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const optIsoDate = (v: unknown): string | null => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
 
 const DIRECTION_BY_ID: Record<string, ShuttleDirection> = {
   main_out: 'schoolToJeongwang',
@@ -114,6 +118,8 @@ export function parseRemoteSchedule(json: unknown): RemoteSchedule | null {
     const source = json.source;
     return {
       date,
+      validFrom: optIsoDate(json.valid_from),
+      validTo: optIsoDate(json.valid_to),
       dayType: dayType as ShuttleDayType,
       version,
       needsReview: isRecord(source) && source.needs_review === true,
@@ -123,6 +129,11 @@ export function parseRemoteSchedule(json: unknown): RemoteSchedule | null {
   } catch {
     return null;
   }
+}
+
+/** isoDay(YYYY-MM-DD)가 시간표 운행 기간 안인지. 기간 밖 시간표는 그날 시간표로 쓰지 않는다 */
+export function inPeriod(schedule: RemoteSchedule, isoDay: string): boolean {
+  return (schedule.validFrom === null || isoDay >= schedule.validFrom) && (schedule.validTo === null || isoDay <= schedule.validTo);
 }
 
 /** 그날 운행이 없으면(segments: []) 미운행(null) */
