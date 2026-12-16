@@ -20,7 +20,7 @@ export function usesLegacyScheme(version: string | null): boolean {
 /** API · 인증 상수 (Flutter ApiConstants). .env 값이 있으면 그쪽이 우선한다. */
 export const env = {
   /** 일반 · 학식 · 정적 정보 API 가 모두 같은 호스트를 쓴다 */
-  apiBaseUrl: str(extra.apiBaseUrl) ?? 'https://sandori.kr',
+  apiBaseUrl: str(extra.apiBaseUrl) ?? 'https://handol.app',
   /** 운영 서버가 못 받는 GET 을 1회 재시도할 대체 주소. 없으면 재시도 안 함 */
   apiFallbackBaseUrl: str(extra.apiFallbackBaseUrl),
   /** 앱 전용 BFF (푸시 기기 등록 · 앱 콘텐츠). docs/BFF_APP_CONTENT.md */
@@ -33,5 +33,5 @@ export const env = {
   privacyPolicyUrl: 'https://handol.app/policies/privacy/',
   termsOfServiceUrl: 'https://handol.app/policies/terms/',
   overseasTransferUrl: 'https://handol.app/policies/overseas-transfer/',
-  accountDeletionUrl: 'https://sandori.kr/account-deletion',
+  accountDeletionUrl: 'https://handol.app/account-deletion',
 } as const;

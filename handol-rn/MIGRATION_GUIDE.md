@@ -22,7 +22,7 @@ handol-rn/
 - 여러 기능에서 다시 쓸 만한 컴포넌트는 기능 폴더 안 `components/` 에 만들고 props 로 일반화한다. src/design-system 의 기존 파일은 수정하지 않는다(필요하면 보고).
 
 ## 데이터
-- HTTP: `api.get<T>(path, { query })` (src/core/api/client.ts). 인증 · 대체 서버 재시도 · 타임아웃 포함. Flutter Retrofit 경로를 그대로 옮긴다(baseUrl 은 https://sandori.kr).
+- HTTP: `api.get<T>(path, { query })` (src/core/api/client.ts). 인증 · 대체 서버 재시도 · 타임아웃 포함. Flutter Retrofit 경로를 그대로 옮긴다(baseUrl 은 https://handol.app).
 - 서버 상태: TanStack Query (`useQuery`). queryKey 는 `['<feature>', ...]`.
 - 응답 → 도메인 모델 매핑은 `api.ts` 안에서. DTO 를 화면에 직접 쓰지 않는다.
 - KST 기준 시각: `koreaNow()`, `kstParts()` (src/core/utils/koreaTime.ts). 날짜 포맷: dateFormatter.ts.

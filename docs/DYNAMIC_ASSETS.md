@@ -20,7 +20,7 @@
   코드: `features/bus/remoteSource.ts`, 변환: `features/bus/remoteSchedule.ts`.
 - 이미지: `design-system/components/RemoteImage.tsx`(expo-image, 디스크 캐시). 받는 동안과
   실패 시에는 자리표시나 에셋을 보여 준다.
-- 상대 경로: 응답을 준 서비스 주소(`https://sandori.kr`) 기준으로 푼다(`core/api/client.ts` `resolveUrl`). 절대 주소는 그대로 쓴다.
+- 상대 경로: 응답을 준 서비스 주소(`https://handol.app`) 기준으로 푼다(`core/api/client.ts` `resolveUrl`). 절대 주소는 그대로 쓴다.
 
 경로는 모두 `handol-rn/src/` 기준이다.
 
@@ -109,7 +109,7 @@
 | 끼니 (`/meal/meals*`) | `image_url` | `string \| null` | 그 끼니 메뉴 사진. 있으면 식당 사진 대신 보인다 |
 
 - 값은 절대 주소(`https://...`) 또는 `/meal/...`처럼 `/`로 시작하는 경로. 경로면
-  앱이 `https://sandori.kr` 기준으로 푼다.
+  앱이 `https://handol.app` 기준으로 푼다.
 - 이름은 기존 응답의 snake_case 규칙과 TUK 월드의 `url`에 맞춰 `image_url`로 했다.
   TUK 월드처럼 여러 장이 필요해지면 `images: [{url}]`로 따로 정하자.
 - 이미지는 공개(인증 없이 GET)여야 한다. 앱은 이미지 요청에 토큰을 싣지 않는다.
