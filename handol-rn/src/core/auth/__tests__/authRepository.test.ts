@@ -1,4 +1,5 @@
 import * as AuthSessionLib from 'expo-auth-session';
+import { AppState } from 'react-native';
 import { AuthCancelledError, AuthRepository } from '../authRepository';
 import type { TokenStorage } from '../tokenStorage';
 
@@ -9,7 +10,7 @@ jest.mock('expo-auth-session', () => ({
   Prompt: { Login: 'login' },
   AuthRequest: jest.fn().mockImplementation((config) => {
     mockRequest(config);
-    return { promptAsync: mockPrompt };
+    return { promptAsync: mockPrompt, codeVerifier: `v${mockRequest.mock.calls.length}` };
   }),
   refreshAsync: jest.fn(),
   exchangeCodeAsync: jest.fn(),
@@ -90,5 +91,114 @@ describe('deleteAccount', () => {
     refreshAsync.mockRejectedValue(dead());
     await expect(repo.deleteAccount()).rejects.toThrow('다시 로그인');
     expect(mockPrompt).not.toHaveBeenCalled();
+  });
+});
+
+describe('login: authentication_expired', () => {
+  const expired = { type: 'error', error: { code: 'temporarily_unavailable', description: 'authentication_expired' } };
+  const ok = { type: 'success', params: { code: 'c' } };
+  const exchange = AuthSessionLib.exchangeCodeAsync as jest.Mock;
+
+  function loginSetup(forceLogin = false) {
+    const { storage } = setup();
+    Object.assign(storage, { readForceLogin: jest.fn(async () => forceLogin) });
+    return new AuthRepository(storage as unknown as TokenStorage);
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPrompt.mockReset();
+    exchange.mockResolvedValue(alive);
+  });
+
+  test('restarts once with a new request and signs in', async () => {
+    mockPrompt.mockResolvedValueOnce(expired).mockResolvedValueOnce(ok);
+    await expect(loginSetup().login({ idpHint: 'Kakao' })).resolves.toMatchObject({ accessToken: 'new' });
+    // 새 AuthRequest = 새 state · PKCE
+    expect(AuthSessionLib.AuthRequest).toHaveBeenCalledTimes(2);
+    expect(mockRequest.mock.calls[1][0]).toEqual(mockRequest.mock.calls[0][0]);
+    expect(exchange.mock.calls[0][0].extraParams).toEqual({ code_verifier: 'v2' });
+  });
+
+  test.each([
+    [false, undefined],
+    [true, 'login'],
+  ])('reopens sign-up on the login screen (forceLogin %s)', async (forceLogin, prompt) => {
+    mockPrompt.mockResolvedValueOnce(expired).mockResolvedValueOnce(ok);
+    await loginSetup(forceLogin).login({ signUp: true });
+    expect(mockRequest.mock.calls.map((c) => c[0].prompt)).toEqual(['create', prompt]);
+  });
+
+  test('reports the error when it happens twice', async () => {
+    mockPrompt.mockResolvedValue(expired);
+    await expect(loginSetup().login()).rejects.toThrow('로그인에 실패했습니다');
+    expect(mockPrompt).toHaveBeenCalledTimes(2);
+  });
+
+  test.each([
+    ['the user cancels', { type: 'cancel' }],
+    ['the browser is dismissed', { type: 'dismiss' }],
+    ['access_denied', { type: 'error', error: { code: 'access_denied', description: 'authentication_expired' } }],
+    ['another description', { type: 'error', error: { code: 'temporarily_unavailable', description: 'maintenance' } }],
+    ['state does not match', { type: 'error', error: { code: 'state_mismatch' } }],
+  ])('does not retry when %s', async (_name, result) => {
+    mockPrompt.mockResolvedValue(result);
+    await expect(loginSetup().login()).rejects.toThrow();
+    expect(mockPrompt).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when the response arrives in the background', () => {
+    const state = AppState.currentState;
+    const remove = jest.fn();
+    let onChange: (s: string) => void;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      AppState.currentState = 'background';
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+        onChange = listener as (s: string) => void;
+        return { remove } as never;
+      });
+      mockPrompt.mockResolvedValueOnce(expired).mockResolvedValueOnce(ok);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+      AppState.currentState = state;
+    });
+
+    test('waits until the app is active again before reopening the browser', async () => {
+      const done = loginSetup().login();
+      await jest.advanceTimersByTimeAsync(20);
+      expect(mockPrompt).toHaveBeenCalledTimes(1);
+      onChange('active');
+      await jest.advanceTimersByTimeAsync(0);
+      await done;
+      expect(mockPrompt).toHaveBeenCalledTimes(2);
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test('gives up with the login error when the app does not become active in time', async () => {
+      let failure: unknown;
+      loginSetup().login().catch((e) => (failure = e));
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(failure).toEqual(new Error('로그인에 실패했습니다'));
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(mockPrompt).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not reopen the browser on a late return, even if timers were paused', async () => {
+      let failure: unknown;
+      loginSetup().login().catch((e) => (failure = e));
+      await jest.advanceTimersByTimeAsync(0);
+      jest.setSystemTime(Date.now() + 60_000); // 시각만 흐르고 타이머는 돌지 않았다
+      onChange('active');
+      await jest.advanceTimersByTimeAsync(0);
+      expect(failure).toEqual(new Error('로그인에 실패했습니다'));
+      expect(mockPrompt).toHaveBeenCalledTimes(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });

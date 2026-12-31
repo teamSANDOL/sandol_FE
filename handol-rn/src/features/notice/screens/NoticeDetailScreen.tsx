@@ -56,7 +56,8 @@ export default function NoticeDetailScreen() {
             source={{ uri: notice.url }}
             javaScriptEnabled
             injectedJavaScript={HIDE_SCHOOL_CHROME}
-            originWhitelist={['https://*', 'http://*']}
+            // tel: · mailto: 도 아래에서 받는다. 라이브러리에 맡기면 iOS 는 canOpenURL 에서 막힌다
+            originWhitelist={['https://*', 'http://*', 'tel:*', 'mailto:*']}
             onLoadStart={() => {
               setIsLoading(true);
               // 뒤로가기 등으로 다른 페이지를 불러오기 시작하면 이전 오류 덮개를 걷는다
@@ -67,8 +68,11 @@ export default function NoticeDetailScreen() {
             onNavigationStateChange={(s) => {
               canGoBack.current = s.canGoBack;
             }}
-            onShouldStartLoadWithRequest={(req: { url: string }) => {
+            onShouldStartLoadWithRequest={(req: { url: string; isTopFrame?: boolean }) => {
               if (isWebUrl(req.url)) return true;
+              // iOS 는 원문 속 iframe 의 about:blank 로드도 여기로 보낸다(isTopFrame false). 최상위로 오면 공지가
+              // 흰 화면이 되므로 막는다. 밖에서 열 주소가 아니라 알림도 띄우지 않는다. Android 는 최상위인지 구분해 주지 않는다
+              if (req.url.startsWith('about:')) return req.url === 'about:blank' && req.isTopFrame === false;
               void openExternalLink(req.url);
               return false;
             }}

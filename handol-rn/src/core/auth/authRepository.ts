@@ -1,4 +1,5 @@
 import * as AuthSessionLib from 'expo-auth-session';
+import { AppState } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { env } from '../env';
 import {
@@ -37,6 +38,8 @@ const SCOPES = ['openid', 'profile', 'email', 'offline_access'];
 const SESSION_SCOPES = ['openid', 'profile', 'email'];
 const RETRY_BACKOFF_MS = 15_000;
 const CLOCK_SKEW_MS = 60 * 60 * 1000;
+/** 앱이 이 안에 다시 활성화되지 않으면 로그인 창을 다시 열지 않는다 */
+const ACTIVE_WAIT_MS = 5_000;
 /** 다시 시도해도 풀리지 않는 OAuth 오류. 세션을 지운다 */
 const PERMANENT_ERRORS = ['invalid_grant', 'invalid_scope', 'unauthorized_client', 'invalid_client', 'not_allowed', 'access_denied'];
 
@@ -45,6 +48,44 @@ function isPermanentRefreshError(e: unknown): boolean {
   if (typeof code === 'string' && PERMANENT_ERRORS.includes(code)) return true;
   const msg = e instanceof Error ? e.message : '';
   return PERMANENT_ERRORS.some((p) => msg.includes(p));
+}
+
+/**
+ * 메일 인증·비밀번호 설정을 로그인 창과 쿠키를 공유하는 브라우저에서 끝내면, 원래 창의 '계속하기'에
+ * Keycloak 이 이 오류를 돌려준다. 다시 시작하면 풀린다.
+ */
+function isAuthenticationExpired(result: AuthSessionLib.AuthSessionResult): boolean {
+  return (
+    result.type === 'error' &&
+    result.error?.code === 'temporarily_unavailable' &&
+    result.error.description === 'authentication_expired'
+  );
+}
+
+/**
+ * Android 는 딥링크가 AppState 'active' 보다 먼저 온다. 그 전에 브라우저를 다시 열면
+ * expo-web-browser 가 이전 창이 아직 열려 있다고 보고 거절한다. 제때 활성화되지 않으면 false.
+ */
+async function waitUntilActive(): Promise<boolean> {
+  if (AppState.currentState === 'background' || AppState.currentState === 'inactive') {
+    const deadline = Date.now() + ACTIVE_WAIT_MS;
+    const isActive = await new Promise<boolean>((resolve) => {
+      const finish = (inTime: boolean) => {
+        clearTimeout(timer);
+        subscription.remove();
+        resolve(inTime);
+      };
+      const timer = setTimeout(() => finish(false), ACTIVE_WAIT_MS);
+      const subscription = AppState.addEventListener('change', (state) => {
+        // 백그라운드에서는 타이머가 멈출 수 있어, 늦게 돌아왔는지는 시각으로 가린다
+        if (state === 'active') finish(Date.now() < deadline);
+      });
+    });
+    if (!isActive) return false;
+  }
+  // expo-web-browser 가 같은 'active' 를 받아 이전 창을 정리할 차례를 준다.
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  return true;
 }
 
 type Listener = (s: AuthSession | null) => void;
@@ -83,10 +124,8 @@ export class AuthRepository {
     this.listeners.forEach((l) => l(s));
   }
 
-  async login({ idpHint, signUp = false, rememberMe = true }: LoginOptions = {}): Promise<AuthSession> {
-    this.generation++;
-    // 로그아웃해도 Custom Tab 에는 SSO 쿠키가 남는다. 명시적 로그아웃 뒤에는 재인증을 요구한다.
-    const forceLogin = await this.storage.readForceLogin();
+  /** 인가 요청을 새로(state · PKCE) 만들어 브라우저를 연다 */
+  private async authorize({ idpHint, signUp, rememberMe }: LoginOptions, forceLogin: boolean) {
     const request = new AuthSessionLib.AuthRequest({
       clientId: this.clientId,
       redirectUri: this.redirectUri,
@@ -104,6 +143,18 @@ export class AuthRepository {
     });
     // createTask: false — 브라우저를 앱 태스크에 두어, 딥링크로 앱이 열리면 함께 닫히게 한다.
     const result = await request.promptAsync(this.discovery, { showInRecents: true, createTask: false });
+    return { request, result };
+  }
+
+  async login({ idpHint, signUp = false, rememberMe = true }: LoginOptions = {}): Promise<AuthSession> {
+    this.generation++;
+    // 로그아웃해도 Custom Tab 에는 SSO 쿠키가 남는다. 명시적 로그아웃 뒤에는 재인증을 요구한다.
+    const forceLogin = await this.storage.readForceLogin();
+    let { request, result } = await this.authorize({ idpHint, signUp, rememberMe }, forceLogin);
+    // 한 번만 다시 시작한다. 가입은 이미 끝났으므로 로그인 화면으로 연다.
+    if (isAuthenticationExpired(result) && (await waitUntilActive())) {
+      ({ request, result } = await this.authorize({ idpHint, signUp: false, rememberMe }, forceLogin));
+    }
     if (result.type === 'cancel' || result.type === 'dismiss' || result.type === 'locked') {
       throw new AuthCancelledError();
     }

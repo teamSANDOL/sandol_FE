@@ -75,6 +75,8 @@ export function useSnapSheet({ bodyH, initialFrac, initialMaxFrac }: { bodyH: nu
           lockY.value = scrollY.value;
           return;
         }
+        // 이번 끌기에서 목록이 더 위로 올라왔으면 그 자리에 붙잡는다
+        lockY.value = Math.min(lockY.value, scrollY.value);
         locked.value = true;
         moved.value = true;
         height.value = Math.min(Math.max(height.value - e.changeY, minH), maxH);
@@ -124,6 +126,8 @@ function useSheetScroll() {
   /** 시트가 움직이는 동안 목록을 lockY 에 붙잡아 둔다 (놓은 뒤 관성 스크롤 포함) */
   const locked = useSharedValue(false);
   const lockY = useSharedValue(0);
+  /** 붙잡으려고 부른 scrollTo 가 아직 안 끝났다 */
+  const holding = useSharedValue(false);
   /** 코드로 움직이는 스크롤 위치 (scrollToAnimated) */
   const anim = useSharedValue(-1);
   const native = useMemo(() => Gesture.Native(), []);
@@ -131,7 +135,16 @@ function useSheetScroll() {
   const onScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
       if (locked.value) {
+        // 붙잡힌 목록의 위치는 늘 lockY 다. 시트가 커져 덜 밀리게 되면 함께 줄인다.
+        // y 가 실제보다 크게 남으면 맨 위인데도 아니라고 보고 시트가 안 내려간다.
+        lockY.value = Math.min(lockY.value, Math.max(Math.floor(e.contentSize.height - e.layoutMeasurement.height), 0));
+        y.value = lockY.value;
+        // iOS 는 scrollTo 안에서 onScroll 을 바로 다시 부른다. 옮긴 위치가 lockY 와 소수점까지
+        // 같지 않으면 끝없이 되풀이되어 앱이 꺼지므로, 되돌리는 중에 온 이벤트는 넘긴다.
+        if (holding.value) return;
+        holding.value = true;
         scrollTo(ref, 0, lockY.value, false);
+        holding.value = false;
         return;
       }
       y.value = e.contentOffset.y;
