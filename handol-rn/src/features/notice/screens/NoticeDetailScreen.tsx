@@ -56,7 +56,8 @@ export default function NoticeDetailScreen() {
             source={{ uri: notice.url }}
             javaScriptEnabled
             injectedJavaScript={HIDE_SCHOOL_CHROME}
-            originWhitelist={['https://*', 'http://*']}
+            // tel: · mailto: 도 아래에서 받는다. 라이브러리에 맡기면 iOS 는 canOpenURL 에서 막힌다
+            originWhitelist={['https://*', 'http://*', 'tel:*', 'mailto:*']}
             onLoadStart={() => {
               setIsLoading(true);
               // 뒤로가기 등으로 다른 페이지를 불러오기 시작하면 이전 오류 덮개를 걷는다
@@ -68,7 +69,8 @@ export default function NoticeDetailScreen() {
               canGoBack.current = s.canGoBack;
             }}
             onShouldStartLoadWithRequest={(req: { url: string }) => {
-              if (isWebUrl(req.url)) return true;
+              // iOS 는 원문 속 iframe 의 about:blank 로드도 여기로 보낸다. 외부 링크가 아니다
+              if (isWebUrl(req.url) || req.url.startsWith('about:')) return true;
               void openExternalLink(req.url);
               return false;
             }}
