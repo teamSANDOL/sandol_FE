@@ -147,22 +147,58 @@ describe('login: authentication_expired', () => {
     expect(mockPrompt).toHaveBeenCalledTimes(1);
   });
 
-  test('waits until the app is active again before reopening the browser', async () => {
-    let onChange: (s: string) => void = () => {};
+  describe('when the response arrives in the background', () => {
     const state = AppState.currentState;
-    AppState.currentState = 'background';
-    const listen = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      onChange = listener as (s: string) => void;
-      return { remove: jest.fn() } as never;
+    const remove = jest.fn();
+    let onChange: (s: string) => void;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      AppState.currentState = 'background';
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+        onChange = listener as (s: string) => void;
+        return { remove } as never;
+      });
+      mockPrompt.mockResolvedValueOnce(expired).mockResolvedValueOnce(ok);
     });
-    mockPrompt.mockResolvedValueOnce(expired).mockResolvedValueOnce(ok);
-    const done = loginSetup().login();
-    await new Promise((r) => setTimeout(r, 20));
-    expect(mockPrompt).toHaveBeenCalledTimes(1);
-    onChange('active');
-    await done;
-    expect(mockPrompt).toHaveBeenCalledTimes(2);
-    listen.mockRestore();
-    AppState.currentState = state;
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      jest.useRealTimers();
+      AppState.currentState = state;
+    });
+
+    test('waits until the app is active again before reopening the browser', async () => {
+      const done = loginSetup().login();
+      await jest.advanceTimersByTimeAsync(20);
+      expect(mockPrompt).toHaveBeenCalledTimes(1);
+      onChange('active');
+      await jest.advanceTimersByTimeAsync(0);
+      await done;
+      expect(mockPrompt).toHaveBeenCalledTimes(2);
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    test('gives up with the login error when the app does not become active in time', async () => {
+      let failure: unknown;
+      loginSetup().login().catch((e) => (failure = e));
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(failure).toEqual(new Error('로그인에 실패했습니다'));
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(mockPrompt).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not reopen the browser on a late return, even if timers were paused', async () => {
+      let failure: unknown;
+      loginSetup().login().catch((e) => (failure = e));
+      await jest.advanceTimersByTimeAsync(0);
+      jest.setSystemTime(Date.now() + 60_000); // 시각만 흐르고 타이머는 돌지 않았다
+      onChange('active');
+      await jest.advanceTimersByTimeAsync(0);
+      expect(failure).toEqual(new Error('로그인에 실패했습니다'));
+      expect(mockPrompt).toHaveBeenCalledTimes(1);
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });
