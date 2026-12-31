@@ -72,7 +72,7 @@ export default function NoticeDetailScreen() {
               if (isWebUrl(req.url)) return true;
               // iOS 는 원문 속 iframe 의 about:blank 로드도 여기로 보낸다(isTopFrame false). 최상위로 오면 공지가
               // 흰 화면이 되므로 막는다. 밖에서 열 주소가 아니라 알림도 띄우지 않는다. Android 는 최상위인지 구분해 주지 않는다
-              if (req.url.startsWith('about:')) return req.isTopFrame === false;
+              if (req.url.startsWith('about:')) return req.url === 'about:blank' && req.isTopFrame === false;
               void openExternalLink(req.url);
               return false;
             }}

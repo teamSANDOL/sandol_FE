@@ -63,3 +63,10 @@ test.each([true, undefined])('최상위 about:blank 는 알림 없이 막아 공
   expect(showToast).not.toHaveBeenCalled();
   expect(open).not.toHaveBeenCalled();
 });
+
+test('하위 프레임이라도 about:blank 를 변형한 주소는 알림 없이 막는다', async () => {
+  const { open, request } = await renderNotice();
+  expect(await request('about:blank#fragment', false)).toBe(false);
+  expect(showToast).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
+});
